@@ -19,7 +19,7 @@ import { sealDue, retryAnchors, listSeals, sealerPubHex, PERIOD_SEC, anchorConfi
 import { verifyReceipt, proofFor } from "./verifier.ts";
 import { handleMessages, mockRespond, mockSSE, replay, PORT } from "./proxy.ts";
 import { PKG_ROOT } from "./paths.ts";
-import { adminWallet, walletAdminEnabled, walletAdminOk, adminEnabled, adminPasswordOk, createAdminSession, adminFrom, endAdminSession, adminCookie, clearAdminCookie, getSite, saveSite } from "./admin.ts";
+import { adminWallet, walletAdminEnabled, walletAdminOk, walletAdminCheck, adminEnabled, adminPasswordOk, createAdminSession, adminFrom, endAdminSession, adminCookie, clearAdminCookie, getSite, saveSite } from "./admin.ts";
 import { parseMemories } from "./memory.ts";
 
 const WEB = resolve(process.env.KVITTO_WEB || join(PKG_ROOT, "web"));
@@ -164,7 +164,15 @@ async function api(req: any, res: any, url: URL) {
       if (rateLimited("admin:" + clientIp(req), 10, 15 * 60_000)) return json(res, 429, { error: "Too many tries. Wait 15 minutes." });
       if (!walletAdminEnabled()) return json(res, 503, { error: "No admin wallet is set on this server (ADMIN_ADDRESS)." });
       const b = await readBody(req);
-      if (!(await walletAdminOk(ORIGIN, b.ts, b.signature))) return json(res, 401, { error: "That wallet is not the admin wallet, or the signature is old. Sign again." });
+      const w = await walletAdminCheck(ORIGIN, b.ts, b.signature);
+      if (!w.ok) {
+        const short = (x: string) => x.slice(0, 6) + "…" + x.slice(-4);
+        const msg = w.reason === "wrong wallet" ? `Signed by ${short(w.signer!)}, but the admin wallet is ${short(adminWallet())}. Switch to that account in your wallet and sign again.`
+          : w.reason === "old" ? "That signature is more than 5 minutes old, or your computer clock is off. Sign again."
+          : w.reason === "used" ? "That signature was already used. Sign again." : "The wallet returned a signature that could not be read. Sign again.";
+        console.log(`admin: wallet sign-in refused (${w.reason}${w.signer ? ", signer " + w.signer : ""})`);
+        return json(res, 401, { error: msg });
+      }
       res.setHeader("set-cookie", adminCookie(createAdminSession(), SECURE));
       return json(res, 200, { ok: true });
     }

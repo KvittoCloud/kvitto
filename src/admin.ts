@@ -5,7 +5,7 @@
 import { randomBytes, scryptSync, timingSafeEqual, createHash } from "node:crypto";
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { isAddress, getAddress, verifyMessage, type Hex } from "viem";
+import { isAddress, getAddress, recoverMessageAddress, type Hex } from "viem";
 import { DATA } from "./store.ts";
 
 const PASS_FILE = join(DATA, "admin.json"), SITE_FILE = join(DATA, "site.json");
@@ -31,16 +31,21 @@ export const walletAdminEnabled = () => isAddress(WALLET);
 export const adminWallet = () => (isAddress(WALLET) ? getAddress(WALLET) : "");
 const usedSigs = new Map<string, number>(); // signature -> expiry: each signature signs in once
 export const walletMessage = (origin: string, ts: number) => `Sign in to the site admin of ${origin}\nThis does not send a transaction or cost gas.\nTime: ${ts}`;
-export async function walletAdminOk(origin: string, ts: unknown, signature: unknown): Promise<boolean> {
-  if (!walletAdminEnabled() || typeof ts !== "number" || typeof signature !== "string" || !/^0x[0-9a-fA-F]{130}$/.test(signature)) return false;
+// Which wallet signed, and whether it is the admin wallet. `signer` lets the panel say who signed when it is refused.
+export async function walletAdminCheck(origin: string, ts: unknown, signature: unknown): Promise<{ ok: boolean; reason?: string; signer?: string }> {
+  if (!walletAdminEnabled()) return { ok: false, reason: "no admin wallet is set" };
+  if (typeof ts !== "number" || typeof signature !== "string" || !/^0x[0-9a-fA-F]{130}$/.test(signature)) return { ok: false, reason: "bad signature" };
   const now = Date.now();
-  if (Math.abs(now - ts) > 5 * 60_000) return false;
+  if (Math.abs(now - ts) > 5 * 60_000) return { ok: false, reason: "old" };
   for (const [k, exp] of usedSigs) if (exp < now) usedSigs.delete(k);
-  if (usedSigs.has(signature.toLowerCase())) return false;
-  const ok = await verifyMessage({ address: getAddress(WALLET), message: walletMessage(origin, ts), signature: signature as Hex }).catch(() => false);
-  if (ok) usedSigs.set(signature.toLowerCase(), now + 10 * 60_000);
-  return ok;
+  if (usedSigs.has(signature.toLowerCase())) return { ok: false, reason: "used" };
+  const signer = await recoverMessageAddress({ message: walletMessage(origin, ts), signature: signature as Hex }).catch(() => "");
+  if (!signer) return { ok: false, reason: "bad signature" };
+  if (signer.toLowerCase() !== WALLET.toLowerCase()) return { ok: false, reason: "wrong wallet", signer };
+  usedSigs.set(signature.toLowerCase(), now + 10 * 60_000);
+  return { ok: true, signer };
 }
+export const walletAdminOk = async (origin: string, ts: unknown, signature: unknown) => (await walletAdminCheck(origin, ts, signature)).ok;
 
 export function createAdminSession(): string {
   const t = randomBytes(32).toString("base64url"), now = Date.now();
