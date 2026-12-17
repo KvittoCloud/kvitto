@@ -6,7 +6,7 @@ Every model call and tool call your agent makes becomes a receipt in a hash chai
 
 ![Kvitto](docs/preview.png)
 
-Site: [kvitto.run](https://kvitto.run)
+Site: [kvitto.run](https://kvitto.run) · X: [@Kvittocloud](https://x.com/Kvittocloud)
 
 ## Quick start
 
