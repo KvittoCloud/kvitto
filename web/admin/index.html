@@ -119,6 +119,12 @@
       await eth("wallet_addEthereumChain", [{ chainId: want, chainName: a.chain_name, rpcUrls: [a.rpc], blockExplorerUrls: [a.explorer], nativeCurrency: { name: "ETH", symbol: "ETH", decimals: 18 } }]);
     }
   }
+  // some wallets can't estimate gas for a contract deploy on this chain: estimate here and send the limit with the tx
+  async function gasFor(tx, fallback) {
+    let g = fallback;
+    try { g = Number(BigInt(await eth("eth_estimateGas", [tx]))); } catch {}
+    return "0x" + Math.ceil(g * 1.3).toString(16);
+  }
   async function mined(hash) {
     for (let i = 0; i < 120; i++) { const r = await eth("eth_getTransactionReceipt", [hash]); if (r) { if (r.status !== "0x1") throw new Error("the transaction failed: " + hash); return r; } await new Promise((ok) => setTimeout(ok, 2000)); }
     throw new Error("the transaction is taking long. Check it in your wallet, then reload this page.");
@@ -130,9 +136,11 @@
     try {
       const [from] = await eth("eth_requestAccounts"); await ensureChain(a);
       say(msg, "1 of 2: confirm the deploy in your wallet…", true);
-      const r1 = await mined(await eth("eth_sendTransaction", [{ from, data: a.deploy_data }]));
+      const t1 = { from, data: a.deploy_data };
+      const r1 = await mined(await eth("eth_sendTransaction", [{ ...t1, gas: await gasFor(t1, 500000) }]));
       say(msg, "2 of 2: confirm registering the workspace…", true);
-      await mined(await eth("eth_sendTransaction", [{ from, to: r1.contractAddress, data: a.register_data }]));
+      const t2 = { from, to: r1.contractAddress, data: a.register_data };
+      await mined(await eth("eth_sendTransaction", [{ ...t2, gas: await gasFor(t2, 150000) }]));
       say(msg, "Checking the contract on chain…", true);
       await api("anchor", { method: "POST", body: JSON.stringify({ address: r1.contractAddress }) });
       say(msg, "Done. The next seal goes on chain.", true); loadAnchor();
