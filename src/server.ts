@@ -276,7 +276,13 @@ async function serveStatic(res: any, path: string) {
   if (path === "/" && !existsSync(join(WEB, "index.html"))) { res.writeHead(302, { location: "/app/" }); return res.end(); }
   let f = normalize(join(WEB, decodeURIComponent(path)));
   if (!f.startsWith(WEB)) { res.writeHead(403); return res.end(); }
-  try { if ((await stat(f)).isDirectory()) f = join(f, "index.html"); } catch {}
+  try {
+    if ((await stat(f)).isDirectory()) {
+      // /app -> /app/ so the page's relative links (app.css, app.js) resolve inside the folder
+      if (!path.endsWith("/")) { res.writeHead(301, { location: path + "/" }); return res.end(); }
+      f = join(f, "index.html");
+    }
+  } catch {}
   try {
     const data = await readFile(f);
     res.writeHead(200, { "content-type": TYPES[extname(f)] || "application/octet-stream" });
