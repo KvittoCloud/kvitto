@@ -18,10 +18,10 @@
   "homepage": "https://kvitto.run",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/kvitton/kvitto.git"
+    "url": "git+https://github.com/KvittoCloud/kvitto.git"
   },
   "bugs": {
-    "url": "https://github.com/kvitton/kvitto/issues"
+    "url": "https://github.com/KvittoCloud/kvitto/issues"
   },
   "type": "module",
   "engines": {

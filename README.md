@@ -13,7 +13,7 @@ Site: [kvitto.run](https://kvitto.run) · X: [@Kvittocloud](https://x.com/Kvitto
 Needs Node.js 23.6 or newer (TypeScript runs natively, no build step).
 
 ```bash
-git clone https://github.com/kvitton/kvitto.git
+git clone https://github.com/KvittoCloud/kvitto.git
 cd kvitto
 npm install
 npm start          # open http://localhost:5940  (use "localhost": passkeys need it)
