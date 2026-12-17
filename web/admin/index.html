@@ -1,0 +1,190 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Kvitto admin</title>
+<link rel="icon" type="image/svg+xml" href="../favicon.svg?v=3">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400..700&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root { --ink: #0b1d3a; --soft: #4a5a76; --gold: #5b7cf0; --cream: #f4f8fc; --line: rgba(11, 29, 58, .12); --red: #a3341f; --green: #2f6b3a; }
+  * { box-sizing: border-box; }
+  body { margin: 0; min-height: 100vh; display: grid; place-items: center; padding: 24px; color: var(--ink); font: 15px/1.5 "IBM Plex Sans", system-ui, sans-serif;
+    background: radial-gradient(ellipse at 50% 0%, #e3f4fc 0%, #f4f8fc 60%, #eef2fb 100%); }
+  .card { width: min(520px, 100%); background: rgba(255, 255, 255, .94); border: 1px solid var(--line); border-radius: 22px; padding: 32px; box-shadow: 0 20px 60px rgba(11, 29, 58, .12); }
+  .brand { display: flex; align-items: center; gap: 10px; font-weight: 600; margin-bottom: 22px; }
+  .brand img { width: 28px; height: 28px; }
+  .eyebrow { font: 500 11px "IBM Plex Mono", monospace; letter-spacing: .14em; text-transform: uppercase; color: var(--gold); margin: 0 0 6px; }
+  h1 { font: 400 40px/1.05 "Bricolage Grotesque", sans-serif; margin: 0 0 8px; }
+  p.lede { color: var(--soft); margin: 0 0 22px; }
+  label { display: block; font-weight: 600; font-size: 13px; margin: 16px 0 6px; }
+  label small { font-weight: 400; color: var(--soft); }
+  input { width: 100%; padding: 12px 14px; border-radius: 12px; border: 1px solid var(--line); background: #fff; font: 14px "Inter", sans-serif; color: var(--ink); }
+  input.mono { font: 500 13px "IBM Plex Mono", monospace; }
+  input:focus { outline: 2px solid var(--gold); outline-offset: 1px; }
+  .row { display: flex; gap: 10px; margin-top: 24px; flex-wrap: wrap; }
+  button { border: 0; border-radius: 99px; padding: 12px 22px; font: 600 14px "Inter", sans-serif; cursor: pointer; background: var(--ink); color: var(--cream); min-height: 44px; }
+  button.ghost { background: transparent; color: var(--ink); border: 1.5px solid var(--line); }
+  button:disabled { opacity: .5; cursor: default; }
+  .msg { margin-top: 16px; min-height: 22px; font-size: 14px; }
+  .msg.err { color: var(--red); }
+  .msg.ok { color: var(--green); }
+  .live { margin-top: 22px; padding-top: 18px; border-top: 1px solid var(--line); font-size: 13px; color: var(--soft); }
+  .live a { color: var(--ink); }
+  [hidden] { display: none !important; }
+</style>
+</head>
+<body>
+<main class="card">
+  <div class="brand"><img src="../img/mark.svg?v=3" alt=""><span>Kvitto admin</span></div>
+
+  <form id="login" hidden>
+    <p class="eyebrow">Site admin</p>
+    <h1>Sign in</h1>
+    <p class="lede">Publish the token CA and links on kvitto.run.</p>
+    <div class="row" id="walletRow" hidden><button type="button" id="walletBtn">Sign in with wallet</button></div>
+    <p class="lede" id="walletNote" hidden>Your wallet signs a one-time message. No transaction, no gas.</p>
+    <div id="pwBox" hidden>
+      <label for="pw">Password</label>
+      <input id="pw" type="password" autocomplete="current-password" inputmode="numeric">
+      <div class="row"><button type="submit">Sign in</button></div>
+    </div>
+    <p class="msg" id="loginMsg" role="status"></p>
+  </form>
+
+  <form id="panel" hidden>
+    <p class="eyebrow">Landing page</p>
+    <h1>Token details</h1>
+    <p class="lede">Saved changes show on the site's CA bar right away. Leave the CA empty to show “Launching soon on Pons”.</p>
+    <label for="ca">Contract address (CA)</label>
+    <input id="ca" class="mono" placeholder="0x…" spellcheck="false" autocomplete="off">
+    <p class="msg" id="tok" role="status"></p>
+    <label for="ticker">Ticker</label>
+    <input id="ticker" class="mono" placeholder="$KVIT" spellcheck="false" autocomplete="off">
+    <label for="launch">Launch link <small>(Pons page, optional)</small></label>
+    <input id="launch" placeholder="https://…" spellcheck="false" autocomplete="off">
+    <label for="chart">Chart link <small>(DEX chart, optional)</small></label>
+    <input id="chart" placeholder="https://…" spellcheck="false" autocomplete="off">
+    <div class="row"><button type="submit" id="save">Save and publish</button><button type="button" class="ghost" id="out">Sign out</button></div>
+    <p class="msg" id="panelMsg" role="status"></p>
+    <p class="live" id="live"></p>
+  </form>
+
+  <section id="anchorBox" hidden style="margin-top:34px;padding-top:26px;border-top:1px solid rgba(0,0,0,.1)">
+    <p class="eyebrow">On-chain seals</p>
+    <h1>SealAnchor</h1>
+    <p class="lede" id="anchorState">Loading…</p>
+    <div class="row" id="anchorRow" hidden><button type="button" id="deployBtn">Deploy SealAnchor with your wallet</button></div>
+    <p class="msg" id="anchorMsg" role="status"></p>
+  </section>
+</main>
+<script>
+  const $ = (s) => document.querySelector(s);
+  const api = async (path, opts = {}) => {
+    const r = await fetch("/api/admin/" + path, { ...opts, credentials: "same-origin", headers: { "content-type": "application/json" } });
+    const out = await r.json().catch(() => ({}));
+    if (!r.ok) throw Object.assign(new Error(out.error || "Request failed (" + r.status + ")"), { status: r.status });
+    return out;
+  };
+  const say = (el, text, ok) => { el.textContent = text; el.className = "msg " + (ok ? "ok" : "err"); };
+  const fill = (s) => {
+    $("#ca").value = s.ca || ""; $("#ticker").value = s.ticker || ""; $("#launch").value = s.launch_url || ""; $("#chart").value = s.chart_url || "";
+    $("#live").innerHTML = s.updated ? `Last published ${new Date(s.updated).toLocaleString()}. <a href="/" target="_blank" rel="noopener">Open the site</a>` : `<a href="/" target="_blank" rel="noopener">Open the site</a>`;
+  };
+  const showPanel = (s) => { $("#login").hidden = true; $("#panel").hidden = false; fill(s); loadAnchor(); };
+
+  // ---- on-chain seals: your wallet deploys SealAnchor and registers this server's sealer ----
+  const eth = (method, params = []) => window.ethereum.request({ method, params });
+  const short = (a) => a ? a.slice(0, 6) + "…" + a.slice(-4) : "";
+  async function loadAnchor() {
+    $("#anchorBox").hidden = false;
+    try {
+      const a = await api("anchor"); window.__anchor = a;
+      const bal = a.sealer_balance === null ? "unknown" : Number(a.sealer_balance).toFixed(5) + " ETH";
+      $("#anchorState").innerHTML = a.configured
+        ? `Seals go on ${a.chain_name}: contract <a href="${a.explorer}/address/${a.address}" target="_blank" rel="noopener">${short(a.address)}</a>. Sealer wallet <span class="mono">${a.sealer}</span> holds ${bal}. Keep a little ETH there: each hourly seal costs gas.`
+        : `Not set up yet. Your wallet deploys the contract and registers this server's sealer wallet <span class="mono">${short(a.sealer)}</span> (${bal}), so you own it and can replace the sealer if it ever leaks. Two transactions, gas paid by your wallet.`;
+      $("#anchorRow").hidden = a.configured;
+    } catch (err) { $("#anchorState").textContent = err.message; }
+  }
+  async function ensureChain(a) {
+    const want = "0x" + a.chain_id.toString(16);
+    if ((await eth("eth_chainId")) === want) return;
+    try { await eth("wallet_switchEthereumChain", [{ chainId: want }]); }
+    catch (e) {
+      if (e.code !== 4902) throw e;
+      await eth("wallet_addEthereumChain", [{ chainId: want, chainName: a.chain_name, rpcUrls: [a.rpc], blockExplorerUrls: [a.explorer], nativeCurrency: { name: "ETH", symbol: "ETH", decimals: 18 } }]);
+    }
+  }
+  async function mined(hash) {
+    for (let i = 0; i < 120; i++) { const r = await eth("eth_getTransactionReceipt", [hash]); if (r) { if (r.status !== "0x1") throw new Error("the transaction failed: " + hash); return r; } await new Promise((ok) => setTimeout(ok, 2000)); }
+    throw new Error("the transaction is taking long. Check it in your wallet, then reload this page.");
+  }
+  $("#deployBtn").onclick = async (e) => {
+    const a = window.__anchor, btn = e.currentTarget, msg = $("#anchorMsg");
+    if (!window.ethereum) return say(msg, "No wallet found in this browser.");
+    btn.disabled = true;
+    try {
+      const [from] = await eth("eth_requestAccounts"); await ensureChain(a);
+      say(msg, "1 of 2: confirm the deploy in your wallet…", true);
+      const r1 = await mined(await eth("eth_sendTransaction", [{ from, data: a.deploy_data }]));
+      say(msg, "2 of 2: confirm registering the workspace…", true);
+      await mined(await eth("eth_sendTransaction", [{ from, to: r1.contractAddress, data: a.register_data }]));
+      say(msg, "Checking the contract on chain…", true);
+      await api("anchor", { method: "POST", body: JSON.stringify({ address: r1.contractAddress }) });
+      say(msg, "Done. The next seal goes on chain.", true); loadAnchor();
+    } catch (err) { say(msg, err.code === 4001 ? "The wallet request was rejected. Nothing changed." : err.message); btn.disabled = false; }
+  };
+  const showLogin = () => { $("#panel").hidden = true; $("#login").hidden = false; };
+
+  // sign in: the owner wallet when the server has one, the password otherwise
+  fetch("/api/admin/config").then((r) => r.json()).then((c) => {
+    $("#walletRow").hidden = $("#walletNote").hidden = !c.wallet; $("#pwBox").hidden = !c.password;
+    if (!c.wallet && !c.password) say($("#loginMsg"), "No sign-in is set on this server: set ADMIN_ADDRESS or an admin password.");
+    window.__origin = c.origin;
+  }).catch(() => { $("#pwBox").hidden = false; });
+  $("#walletBtn").onclick = async () => {
+    if (!window.ethereum) return say($("#loginMsg"), "No wallet found in this browser. Open this page in a browser with OKX, MetaMask or Rabby.");
+    try {
+      const [acct] = await window.ethereum.request({ method: "eth_requestAccounts" });
+      const ts = Date.now(), msg = `Sign in to the site admin of ${window.__origin}\nThis does not send a transaction or cost gas.\nTime: ${ts}`;
+      const hex = "0x" + Array.from(new TextEncoder().encode(msg), (b) => b.toString(16).padStart(2, "0")).join("");   // wallets read hex as UTF-8 text
+      const signature = await window.ethereum.request({ method: "personal_sign", params: [hex, acct] });
+      await api("wallet-login", { method: "POST", body: JSON.stringify({ ts, signature }) });
+      showPanel(await api("site"));
+    } catch (err) { say($("#loginMsg"), err.code === 4001 ? "Signing was cancelled." : err.message); }
+  };
+  // show which token a CA is before publishing it
+  let tt;
+  $("#ca").addEventListener("input", () => {
+    clearTimeout(tt); const ca = $("#ca").value.trim(), el = $("#tok");
+    if (!ca) { el.textContent = ""; return; }
+    if (!/^0x[0-9a-fA-F]{40}$/.test(ca)) return say(el, "A CA is 0x followed by 40 characters.");
+    el.textContent = "Checking the token on the chain…"; el.className = "msg";
+    tt = setTimeout(async () => {
+      try { const t = await api("token?ca=" + ca); if ($("#ca").value.trim() === ca) say(el, `${t.name} (${t.symbol}), supply ${Number(t.supply).toLocaleString("en-US")}`, true); }
+      catch (err) { if ($("#ca").value.trim() === ca) say(el, err.message); }
+    }, 350);
+  });
+
+  $("#login").onsubmit = async (e) => {
+    e.preventDefault();
+    try { await api("login", { method: "POST", body: JSON.stringify({ password: $("#pw").value }) }); $("#pw").value = ""; showPanel(await api("site")); }
+    catch (err) { say($("#loginMsg"), err.message); }
+  };
+  $("#panel").onsubmit = async (e) => {
+    e.preventDefault(); $("#save").disabled = true;
+    try {
+      const s = await api("site", { method: "PUT", body: JSON.stringify({ ca: $("#ca").value, ticker: $("#ticker").value, launch_url: $("#launch").value, chart_url: $("#chart").value }) });
+      fill(s); say($("#panelMsg"), "Published.", true);
+    } catch (err) { if (err.status === 401) showLogin(); say($("#panelMsg"), err.message); }
+    $("#save").disabled = false;
+  };
+  $("#out").onclick = async () => { await api("logout", { method: "POST" }).catch(() => {}); $("#anchorBox").hidden = true; showLogin(); };
+  api("site").then(showPanel, showLogin);
+</script>
+</body>
+</html>

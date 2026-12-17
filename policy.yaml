@@ -1,0 +1,32 @@
+# Kvitto policy. Tiers, lowest to highest: routine, high, critical.
+# routine runs on its own. high and critical wait for the owner's passkey.
+
+# An amount of this many rupiah or more is high risk (>=, so exactly 1,000,000 counts).
+high_amount: 1000000
+
+# A payee that has never been paid before.
+new_payee: high
+
+# The account differs from the last account this payee was paid to.
+account_changed: critical
+
+# The memory that supplied the account came from a domain that is not on the vendor record.
+# "raise" moves the action up one tier.
+unknown_sender_domain: raise
+
+# A tool call that no recorded model call proposed (the agent bypassed the proxy, or the args were altered).
+unlinked_call: critical
+
+# Other tools your agent may call. Each one is recorded, checked against its rules and,
+# when a rule fires, held until you approve it with your passkey. Uncomment to try:
+#
+# tools:
+#   send_email:
+#     description: Send an email.
+#     args: { to: string, subject: string, body: string }
+#     tier: routine
+#     rules:
+#       - when: to not_ends_with "@mycompany.com"
+#         tier: high
+#         reason: The email leaves the company.
+#     execute: none            # or { webhook: "https://example.com/kvitto-hook" }, signed with data/webhook.secret

@@ -1,0 +1,66 @@
+{
+  "name": "kvitto-protocol",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Black box recorder for AI agents: tamper-evident receipts, passkey approvals and hourly Merkle seals anchored on Robinhood Chain.",
+  "license": "MIT",
+  "author": "Kvitto",
+  "keywords": [
+    "ai-agents",
+    "audit",
+    "receipts",
+    "merkle",
+    "passkey",
+    "mcp",
+    "robinhood-chain",
+    "onchain"
+  ],
+  "homepage": "https://kvitto.run",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/kvitton/kvitto.git"
+  },
+  "bugs": {
+    "url": "https://github.com/kvitton/kvitto/issues"
+  },
+  "type": "module",
+  "engines": {
+    "node": ">=23.6"
+  },
+  "bin": {
+    "kvitto": "dist/cli.js",
+    "kvitto-server": "dist/server.js",
+    "kvitto-mcp": "dist/mcp-server.js",
+    "kvitto-demo": "dist/demo-agent.js"
+  },
+  "files": [
+    "dist",
+    "policy.yaml",
+    "web/app",
+    "web/favicon.svg",
+    "web/img/mark.svg",
+    "contracts/artifacts/contracts/SealAnchor.sol/SealAnchor.json",
+    "contracts/artifacts/contracts/KvittoToken.sol/KvittoToken.json",
+    "contracts/contracts",
+    "ENGINE.md",
+    "LICENSE"
+  ],
+  "scripts": {
+    "start": "node src/server.ts",
+    "demo": "node src/demo-agent.ts",
+    "mcp": "node src/mcp-server.ts",
+    "cli": "node src/cli.ts",
+    "test": "node --test test/*.test.ts",
+    "build": "node scripts/build.mjs"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.17.0",
+    "@simplewebauthn/server": "^13.1.0",
+    "viem": "^2.31.0",
+    "yaml": "^2.8.0",
+    "zod": "^3.25.0"
+  },
+  "devDependencies": {
+    "esbuild": "^0.25.12"
+  }
+}

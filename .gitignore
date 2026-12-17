@@ -1,0 +1,18 @@
+node_modules/
+data/
+contracts/node_modules/
+contracts/artifacts/
+contracts/cache/
+brand/raw/*.png
+brand/raw/*.log
+.DS_Store
+*.log
+.env
+.env.*
+public-site/
+dist/
+
+# local-only design backups and unused art
+_archive/
+marketing/
+ui-draft/

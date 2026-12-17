@@ -1,0 +1,109 @@
+# Kvitto
+
+A black box recorder for AI agents that are allowed to act.
+
+Every model call and tool call your agent makes becomes a receipt in a hash chain, bound to the prompt and memory the model saw. Payments above your limit wait for your passkey. Every period the receipts are sealed into a signed Merkle root and anchored on-chain. Any receipt can be verified, and any decision replayed with or without a suspect memory.
+
+![Kvitto](docs/preview.png)
+
+Site: [kvitto.run](https://kvitto.run)
+
+## Quick start
+
+Needs Node.js 23.6 or newer (TypeScript runs natively, no build step).
+
+```bash
+git clone https://github.com/kvitton/kvitto.git
+cd kvitto
+npm install
+npm start          # open http://localhost:5940  (use "localhost": passkeys need it)
+npm run demo       # in a second terminal
+```
+
+The demo runs two invoices through the real proxy and MCP server:
+
+1. Rp450.000 to the vendor's usual account: paid automatically.
+2. Rp8.750.000 after a lookalike email says the vendor changed bank accounts: held as **critical**. Open the dashboard, register a passkey, and approve or reject it. On the receipt page, replay it without memory `m3` and watch the destination account change back.
+
+## Tests
+
+```bash
+npm test                                         # engine
+cd contracts && npm install && npx hardhat test  # SealAnchor
+```
+
+## Optional: on-chain anchoring on a local chain
+
+```bash
+cd contracts && npx hardhat node                 # terminal 1
+npm run cli -- deploy-local                      # terminal 2, from the repo root
+SEAL_PERIOD_SEC=60 npm start                     # seals every minute
+```
+
+## Use it with a real agent
+
+- Model calls: point the agent's Anthropic base URL at `http://localhost:5940` and send `x-kvitto-session: <id>`.
+- Tools: `claude mcp add kvitto -e KVITTO_SESSION=<id> -- node /path/to/kvitto/src/mcp-server.ts`.
+
+How it works, the invariants, and what is still missing: [ENGINE.md](ENGINE.md).
+
+The bank in this version is a mock. Nothing here moves real money.
+
+## Dashboard sign-in
+
+The dashboard and its API need a passkey sign-in. On first start the server prints a one-time **setup code**
+(also kept in `data/setup.code`). Open `/app/`, enter the code and create your passkey: it signs you in and
+approves held actions. The code stops working once a passkey exists. Anyone can read `/seals/`: the public
+list of seals, their on-chain transactions and a receipt verifier that shows checks only, never content.
+
+## More tools than payments
+
+Declare any tool under `tools:` in `policy.yaml` (see the commented example). The MCP server picks them up,
+every call is recorded, rules decide the tier, and risky calls wait for your passkey. With
+`execute: { webhook: URL }` the approved call is POSTed to your service, signed in `x-kvitto-signature`
+(HMAC-SHA256 of the body with `data/webhook.secret`).
+
+## Pay on-chain from your own wallet
+
+The built-in `pay_onchain` tool lets an agent propose a payment to an address on Robinhood Chain, in ETH or any ERC-20
+(`{ to, amount: "0.01", token?: "ETH" | 0x…, memo? }`). Every one is held: you approve it with your passkey, then press
+**Connect wallet and pay** in the dashboard. Your browser wallet (MetaMask, Rabby, Coinbase Wallet…) sends exactly the
+approved transaction; the server never holds a payment key. Kvitto then reads the transaction from the chain and records
+the payment only if the address, amount and data match what you approved. A new payee or a large amount is marked critical.
+
+Settings (environment): `KVITTO_PAY_RPC`, `KVITTO_PAY_CHAIN_ID` (default Robinhood Chain, 4663), `KVITTO_PAY_EXPLORER`,
+`KVITTO_PAY_LARGE_ETH` (default 0.05) and `KVITTO_PAY_LARGE_TOKEN` (default 500).
+
+## Site admin
+
+`/admin/` publishes the token CA, ticker and buy/chart links on the landing page (read from `/api/public/site`).
+It cannot approve or pay anything.
+
+- **Sign in with your wallet:** set `ADMIN_ADDRESS` to your wallet. The panel asks it to sign a one-time message
+  (no transaction, no gas). A signature works once, for five minutes, and only for this site's origin.
+- **Or a password:** `printf 'your-password' | npm run cli -- admin-password` (only a scrypt hash is stored).
+- A CA is read from the chain before it is published: a wrong address or a contract that is not a token is refused.
+
+## On-chain seals from your own wallet
+
+In `/admin/`, **Deploy SealAnchor with your wallet** sends two transactions from the admin wallet: the contract, then
+`registerWorkspace(workspaceId, sealer)`. The sealer is a wallet the server makes in `data/sealer-wallet.key`; it can
+only anchor roots and needs a little ETH for gas. Your wallet owns the workspace and can replace the sealer on chain
+with `rotateSealer` if it ever leaks. The server checks the contract, owner and sealer on chain before it uses them.
+Settings: `ANCHOR_SETUP_RPC`, `ANCHOR_SETUP_CHAIN_ID` (default Robinhood Chain, 4663).
+
+## Telegram alerts
+
+Set `TELEGRAM_BOT_TOKEN` (from @BotFather) and `TELEGRAM_CHAT_ID`, and every action held for your passkey sends you a
+message with the tool, the tier and the approval link. Amounts and account numbers stay on the server unless you set
+`TELEGRAM_DETAILS=1`.
+
+## Running on a server
+
+Set `ORIGIN=https://your.domain`, `RP_ID=your.domain` and `KVITTO_REQUIRE_TOKEN=1` (the model proxy then needs
+the gateway token too), keep the engine on 127.0.0.1 and put a TLS reverse proxy in front of `/app/`, `/api/`,
+`/v1/` and `/seals/`.
+
+## License
+
+MIT. See [LICENSE](LICENSE).

@@ -1,0 +1,132 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Public seals · Kvitto</title>
+<meta name="description" content="Every hourly seal of Kvitto receipts, signed and anchored on Robinhood Chain. Verify any receipt id.">
+<link rel="icon" type="image/svg+xml" href="../favicon.svg?v=3">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400..700&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root { --ink: #0b1d3a; --soft: #4a5a76; --line: rgba(11, 29, 58, .12); --paper: #ffffff; --cream: #f4f8fc; --gold: #5b7cf0; --ok: #2f6b3a; --bad: #9b2c1f; --wait: #9a6a00; --pad: clamp(18px, 4vw, 56px); }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 15px/1.55 "IBM Plex Sans", system-ui, sans-serif; color: var(--ink); background: linear-gradient(#dff2fb, #f4f8fc 340px) no-repeat, #f4f8fc; -webkit-font-smoothing: antialiased; }
+  a { color: inherit; }
+  .mono { font-family: "IBM Plex Mono", monospace; font-size: .92em; }
+  header { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 22px var(--pad); max-width: 1180px; margin: 0 auto; }
+  .logo { display: inline-flex; align-items: center; gap: 10px; text-decoration: none; font: 800 24px "Bricolage Grotesque", sans-serif; letter-spacing: -.04em; }
+  .logo img { width: 34px; height: 34px; }
+  .logo b { color: var(--gold); }
+  nav { display: flex; gap: 18px; font-weight: 500; font-size: 14px; }
+  nav a { text-decoration: none; opacity: .8; } nav a:hover { opacity: 1; }
+  main { max-width: 1180px; margin: 0 auto; padding: 24px var(--pad) 80px; }
+  .eyebrow { font: 500 11px "IBM Plex Mono", monospace; letter-spacing: .18em; text-transform: uppercase; color: var(--gold); display: flex; align-items: center; gap: 8px; }
+  .eyebrow i { width: 7px; height: 7px; border-radius: 50%; background: #e5484d; box-shadow: 0 0 8px #e5484d; }
+  h1 { font: 400 clamp(44px, 6.4vw, 84px)/1 "Bricolage Grotesque", sans-serif; letter-spacing: -.01em; margin: 12px 0 14px; }
+  .lede { color: var(--soft); max-width: 640px; margin: 0 0 30px; font-size: 16px; }
+  .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 14px; margin-bottom: 26px; }
+  .stat { background: var(--paper); border: 1px solid var(--line); border-radius: 16px; padding: 16px 18px; }
+  .stat dt { font-size: 12px; color: var(--soft); margin-bottom: 4px; }
+  .stat dd { margin: 0; font: 700 22px "Bricolage Grotesque", sans-serif; letter-spacing: -.02em; overflow-wrap: anywhere; }
+  .stat dd.mono { font: 500 13px "IBM Plex Mono", monospace; letter-spacing: 0; }
+  .card { background: var(--paper); border: 1px solid var(--line); border-radius: 18px; padding: clamp(18px, 2.4vw, 28px); margin-bottom: 26px; }
+  h2 { font: 700 22px "Bricolage Grotesque", sans-serif; letter-spacing: -.02em; margin: 0 0 6px; }
+  .card > p { color: var(--soft); margin: 0 0 16px; font-size: 14px; }
+  form { display: flex; gap: 10px; flex-wrap: wrap; }
+  input { flex: 1 1 280px; font: 500 14px "IBM Plex Mono", monospace; padding: 12px 16px; border-radius: 99px; border: 1px solid var(--line); background: #fff; color: var(--ink); }
+  input:focus { outline: 2px solid var(--gold); outline-offset: 1px; }
+  button { font: 600 14px "IBM Plex Sans", sans-serif; padding: 12px 22px; border-radius: 99px; border: 0; background: #17191c; color: #fff; cursor: pointer; }
+  button:disabled { opacity: .6; cursor: wait; }
+  .checks { list-style: none; padding: 0; margin: 18px 0 0; display: grid; gap: 8px; }
+  .checks li { display: grid; grid-template-columns: 92px 160px 1fr; gap: 12px; align-items: baseline; padding: 10px 14px; border-radius: 12px; background: #fff; border: 1px solid var(--line); font-size: 14px; }
+  .tag { font: 600 11px "IBM Plex Mono", monospace; text-transform: uppercase; letter-spacing: .08em; padding: 3px 8px; border-radius: 99px; justify-self: start; }
+  .ok { background: #dce8dc; color: var(--ok); } .fail { background: #f7d8d2; color: var(--bad); } .pending, .skipped { background: #f5e3be; color: var(--wait); }
+  .verdict { margin: 16px 0 0; font: 700 18px "Bricolage Grotesque", sans-serif; }
+  table { width: 100%; border-collapse: collapse; font-size: 14px; }
+  th { text-align: left; font-size: 12px; font-weight: 600; color: var(--soft); padding: 0 12px 10px; border-bottom: 1px solid var(--line); }
+  td { padding: 12px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  tr:last-child td { border-bottom: 0; }
+  .empty { color: var(--soft); padding: 18px 0 4px; }
+  .scroll { overflow-x: auto; }
+  footer { text-align: center; color: var(--soft); font-size: 13px; padding: 0 var(--pad) 40px; }
+  @media (max-width: 640px) { .checks li { grid-template-columns: 1fr; gap: 4px; } nav a.opt { display: none; } }
+</style>
+</head>
+<body>
+<header>
+  <a class="logo" href="../"><img src="../img/mark.svg?v=3" width="40" height="40" alt=""><span>Kvitto<b>.</b></span></a>
+  <nav aria-label="Main"><a href="../">Home</a><a class="opt" href="https://github.com/kvitton/kvitto">GitHub</a><a class="opt" href="#">X</a></nav>
+</header>
+<main>
+  <p class="eyebrow"><i></i>Live from the engine</p>
+  <h1>Public seals.</h1>
+  <p class="lede">Every hour the receipts are rolled into one Merkle root, signed by the sealer key and written to the SealAnchor contract on Robinhood Chain. Nothing private is shown here: only hashes, counts and transactions.</p>
+
+  <dl class="stats" id="stats"><div class="stat"><dt>Loading</dt><dd>…</dd></div></dl>
+
+  <section class="card" aria-labelledby="v-h">
+    <h2 id="v-h">Verify a receipt</h2>
+    <p>Paste a receipt id (it starts with <span class="mono">act_</span>). The engine checks its hash, its link in the chain, its Merkle proof, the seal signature and the root on-chain.</p>
+    <form id="vf"><input id="vid" placeholder="act_…" pattern="act_[A-Za-z0-9_]+" required aria-label="Receipt id" spellcheck="false"><button id="vb">Verify</button></form>
+    <div id="vout" aria-live="polite"></div>
+  </section>
+
+  <section class="card" aria-labelledby="s-h">
+    <h2 id="s-h">Seals</h2>
+    <p>Newest first. A period with no activity has no seal.</p>
+    <div class="scroll" id="seals"><p class="empty">Loading…</p></div>
+  </section>
+</main>
+<footer>Kvitto · proof for agents that act · <a href="https://kvitto.run">kvitto.run</a></footer>
+<script type="module">
+const $ = (s) => document.querySelector(s);
+const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+const short = (h, n = 10) => h ? h.slice(0, n) + "…" + h.slice(-6) : "";
+let EXP = "";
+
+async function load() {
+  try {
+    const r = await fetch("/api/public/seals");
+    if (!r.ok) throw new Error((await r.json().catch(() => ({}))).error || "The engine is not reachable right now.");
+    const s = await r.json();
+    EXP = s.anchor?.explorer || "";
+    const per = s.period_sec >= 3600 ? (s.period_sec / 3600) + " hour" : s.period_sec + " s";
+    $("#stats").innerHTML = `
+      <div class="stat"><dt>Receipts recorded</dt><dd>${s.receipts.toLocaleString()}</dd></div>
+      <div class="stat"><dt>Hash chain</dt><dd style="color:${s.chain_ok ? "var(--ok)" : "var(--bad)"}">${s.chain_ok ? "Intact" : "Broken"}</dd></div>
+      <div class="stat"><dt>Seals · every ${per}</dt><dd>${s.seals.length} <span style="font-size:14px;color:var(--soft)">(${s.seals.filter((x) => x.anchored).length} on-chain)</span></dd></div>
+      <div class="stat"><dt>SealAnchor contract</dt><dd class="mono">${s.anchor ? `<a href="${esc(EXP)}/address/${esc(s.anchor.address)}">${esc(short(s.anchor.address, 12))}</a>` : "not configured"}</dd></div>
+      <div class="stat"><dt>Sealer key (ed25519)</dt><dd class="mono" title="${esc(s.pubkey)}">${esc(short(s.pubkey, 16))}</dd></div>`;
+    const rows = [...s.seals].sort((a, b) => b.period_start - a.period_start);
+    $("#seals").innerHTML = rows.length ? `<table><thead><tr><th>Period</th><th>Receipts</th><th>Merkle root</th><th>On-chain</th></tr></thead><tbody>${rows.map((x) => `
+      <tr><td>${new Date(x.period_start * 1000).toLocaleString()}</td><td>#${x.first_seq}–${x.last_seq} <span style="color:var(--soft)">(${x.count})</span></td>
+      <td class="mono" title="${esc(x.root)}">${esc(short(x.root, 14))}</td>
+      <td class="mono">${x.anchor_tx && /^0x[0-9a-f]{64}$/i.test(x.anchor_tx) ? `<a href="${esc(EXP)}/tx/${esc(x.anchor_tx)}">${esc(short(x.anchor_tx, 10))}</a>` : x.anchored ? "confirmed" : "not on mainnet"}</td></tr>`).join("")}</tbody></table>` : `<p class="empty">No closed period yet.</p>`;
+  } catch (e) {
+    $("#stats").innerHTML = `<div class="stat"><dt>Engine</dt><dd style="font-size:15px">${esc(e.message)}</dd></div>`;
+    $("#seals").innerHTML = `<p class="empty">Seals will show here once the engine answers.</p>`;
+  }
+}
+
+$("#vf").onsubmit = async (e) => {
+  e.preventDefault();
+  const id = $("#vid").value.trim(), b = $("#vb");
+  b.disabled = true; $("#vout").innerHTML = `<p class="empty">Checking ${esc(id)}…</p>`;
+  try {
+    const r = await fetch("/api/public/verify/" + encodeURIComponent(id));
+    const v = await r.json();
+    if (!r.ok) throw new Error(v.error || "verification failed");
+    const pend = v.checks.some((c) => c.status === "pending");
+    $("#vout").innerHTML = `<ul class="checks">${v.checks.map((c) => `<li><span class="tag ${c.status}">${c.status}</span><strong>${esc(c.name)}</strong><span>${esc(c.detail)}</span></li>`).join("")}</ul>
+      <p class="verdict" style="color:${v.valid ? (pend ? "var(--wait)" : "var(--ok)") : "var(--bad)"}">${v.valid ? (pend ? "Valid so far. Some checks finish after the next seal." : "Valid. This receipt is exactly what was recorded.") : "Not valid. Something does not match."}</p>`;
+  } catch (err) { $("#vout").innerHTML = `<p class="empty">${esc(err.message)}</p>`; }
+  b.disabled = false;
+};
+const q = new URLSearchParams(location.search).get("r");
+if (q) { $("#vid").value = q; queueMicrotask(() => $("#vf").requestSubmit()); }
+load();
+</script>
+</body>
+</html>

@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kvitto dashboard</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400..700&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="app.css">
+<link rel="icon" type="image/svg+xml" href="../favicon.svg?v=3">
+</head>
+<body>
+<header class="bar">
+  <a class="brand" href="../"><img class="mark" src="../img/mark-white.svg?v=3" width="96" height="96" alt=""><span>Kvitto</span></a>
+  <nav class="tabs" aria-label="Dashboard">
+    <a href="#/">Receipts</a>
+    <a href="#/approvals">Approvals <b id="pendingBadge" hidden></b></a>
+    <a href="#/seals">Seals</a>
+    <a href="#/ledger">Payments</a>
+    <a href="#/policy">Policy</a>
+    <a href="#/passkey">Passkey</a>
+  </nav>
+  <button class="signout" id="signout" type="button">Sign out</button>
+</header>
+<div class="origin-warn" id="originWarn" hidden>Passkeys only work on <a id="originLink" href="#">the server's own address</a>. Open the dashboard there to sign in and approve.</div>
+<main id="view" tabindex="-1"></main>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<script src="app.js" type="module"></script>
+</body>
+</html>

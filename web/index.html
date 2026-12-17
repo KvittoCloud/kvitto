@@ -1,0 +1,600 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kvitto: the black box for AI agents that act</title>
+<meta name="description" content="Every model call and tool call your agent makes becomes a receipt. Risky actions wait for your passkey. Every hour the receipts are sealed on Robinhood Chain.">
+<link rel="icon" type="image/svg+xml" href="/favicon.svg?v=3">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png?v=3">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400..700&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root{
+  --ink:#0b1d3a; --ink-2:#1d2f4f; --accent:#5b7cf0; --dot:#2fe0d0; --panel:#0e1f3d; --panel-line:rgba(255,255,255,.12);
+  --gut:clamp(20px,5.7vw,82px); --ease:cubic-bezier(.22,.7,.2,1);
+  --mono:"IBM Plex Mono",ui-monospace,Consolas,monospace;
+  --display:"Bricolage Grotesque","IBM Plex Sans",system-ui,sans-serif;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{background:#fff}
+body{font-family:"IBM Plex Sans",system-ui,sans-serif;color:var(--ink);-webkit-font-smoothing:antialiased;overflow-x:hidden}
+a{color:inherit;text-decoration:none}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
+:focus-visible{outline:2px solid var(--accent);outline-offset:3px;border-radius:6px}
+
+.atmo{position:fixed;inset:0;z-index:0;pointer-events:none;background:#fff}
+.atmo canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+main{position:relative;z-index:1}
+
+/* ---------- nav ---------- */
+.nav{position:fixed;z-index:50;top:20px;left:var(--gut);right:var(--gut);height:60px;border-radius:999px;background:#fff;display:flex;align-items:center;padding:0 10px 0 22px;
+  box-shadow:0 1px 0 rgba(11,29,58,.04),0 10px 30px -18px rgba(11,29,58,.25);opacity:0;transform:translateY(-8px);animation:navin .9s var(--ease) .15s forwards}
+@keyframes navin{to{opacity:1;transform:none}}
+.brand{display:flex;align-items:center;gap:9px;font-size:17px;font-weight:500;letter-spacing:-.02em}
+.brand svg{width:22px;height:22px}
+.links{position:absolute;left:50%;transform:translateX(-50%);display:flex;gap:31px;font-size:14px;font-weight:500;letter-spacing:-.005em}
+.links a{opacity:.92;transition:opacity .2s}.links a:hover{opacity:.55}
+.nr{margin-left:auto;display:flex;align-items:center}
+.xl{width:36px;height:36px;display:grid;place-items:center;border-radius:50%;border:1px solid rgba(11,29,58,.12);margin-right:4px;transition:background .2s,border-color .2s}
+.xl svg{width:14px;height:14px;fill:var(--ink)}
+.xl:hover{background:rgba(11,29,58,.05);border-color:rgba(11,29,58,.25)}
+.login{font-size:14px;font-weight:500;padding:0 14px;transition:padding .35s var(--ease)}
+.navcta{width:42px;height:42px;overflow:hidden;border-radius:999px;margin-left:-42px;transform:scale(0);transform-origin:100% 50%;
+  transition:transform .35s var(--ease),width .65s var(--ease) .22s,margin .35s var(--ease);display:flex;justify-content:flex-end}
+.navcta .btn{width:142px;flex:none}
+.navcta .lbl{opacity:0;transition:opacity .4s .45s}
+#nav.on .navcta{width:142px;margin-left:16px;transform:scale(1)}
+#nav.on .navcta .lbl{opacity:1}
+#nav.on .login{padding-right:0}
+
+/* ---------- button: dot grows into an arrow ---------- */
+.btn{position:relative;display:inline-flex;align-items:center;height:42px;padding:0 46px 0 18px;border-radius:999px;background:var(--ink);color:#fff;font-size:13.5px;font-weight:500;letter-spacing:-.01em;white-space:nowrap}
+.btn .dot{position:absolute;right:16px;top:50%;width:10px;height:10px;margin-top:-5px;border-radius:50%;background:var(--dot);box-shadow:0 0 10px rgba(47,224,208,.7);display:grid;place-items:center;
+  transition:width .45s var(--ease),height .45s var(--ease),margin .45s var(--ease),right .45s var(--ease),box-shadow .45s var(--ease)}
+.btn .dot svg{width:12px;height:12px;opacity:0;transform:translateX(-4px);transition:opacity .3s .05s,transform .3s .05s}
+.btn:hover .dot{width:32px;height:32px;margin-top:-16px;right:5px;box-shadow:none}
+.btn:hover .dot svg{opacity:1;transform:none}
+.btn.lg{height:62px;padding:0 62px 0 28px;font-size:17px}
+.btn.lg .dot{right:24px;width:14px;height:14px;margin-top:-7px}
+.btn.lg .dot svg{width:16px;height:16px}
+.btn.lg:hover .dot{width:48px;height:48px;margin-top:-24px;right:7px}
+
+/* ---------- hero ---------- */
+.hero{position:relative;height:100vh;min-height:640px}
+.hero>*{position:absolute;left:var(--gut)}
+#h1{top:21.5vh;font-weight:400;font-size:clamp(34px,4.65vw,70px);line-height:1.03;letter-spacing:-.035em;white-space:nowrap}
+.hl{color:var(--accent)}
+.trust{top:58vh;font-size:clamp(15px,1.28vw,19px);letter-spacing:-.015em;color:var(--ink-2)}
+.ca{top:calc(58vh + 44px);display:flex;align-items:center;gap:8px;height:40px;padding:0 5px 0 16px;border-radius:999px;background:rgba(255,255,255,.75);backdrop-filter:blur(6px);
+  border:1px solid rgba(11,29,58,.1);font-size:13px;max-width:min(470px,calc(100vw - 2*var(--gut)))}
+.ca .k{font-weight:600;color:var(--accent)}
+.ca .v{font-family:var(--mono);font-size:12px;color:var(--ink-2);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+.ca .cp{height:30px;padding:0 10px;border-radius:999px;border:1px solid rgba(11,29,58,.14);font-size:12px;font-weight:500}
+.ca .buy{height:30px;display:inline-flex;align-items:center;padding:0 12px;border-radius:999px;background:var(--ink);color:#fff;font-size:12px;font-weight:500;white-space:nowrap}
+.hero .cta{bottom:7.5vh}
+.logos{position:absolute;left:auto;right:0;width:50%;top:55vh;bottom:0;display:grid;grid-template-columns:repeat(4,1fr);grid-template-rows:1fr 1fr}
+.logos>div{position:relative;display:flex;align-items:center;justify-content:center;gap:7px;color:#3e4d68;font-size:13px;font-weight:600;letter-spacing:.06em}
+.logos>div::before{content:"";position:absolute;left:0;top:0;bottom:0;width:1px;background:linear-gradient(rgba(11,29,58,.08),rgba(11,29,58,.05))}
+.logos>div:nth-child(n+5)::after{content:"";position:absolute;left:0;right:0;top:0;height:1px;background:rgba(11,29,58,.06)}
+.logos svg{height:20px;width:auto;flex:none}
+.logos svg.wide{height:34px;margin:-7px 0}
+.logos .t2{font-size:11px;font-weight:500;letter-spacing:.32em}
+.logos .box{font-size:15px;font-weight:800;letter-spacing:-.02em;border:2px solid currentColor;border-radius:4px;padding:2px 7px}
+.fade-up{opacity:0;transform:translateY(14px)}
+body.ready .fade-up{animation:fu .9s var(--ease) forwards;animation-delay:var(--d)}
+@keyframes fu{to{opacity:1;transform:none}}
+
+/* ---------- statement ---------- */
+.statement{position:relative;height:306vh;margin-top:-31vh;pointer-events:none}
+.pin{position:sticky;top:0;height:100vh}
+#stmt{position:absolute;top:41.5vh;left:0;right:0;text-align:center;font-weight:400;font-size:clamp(20px,2.8vw,42px);line-height:1.16;letter-spacing:-.03em;color:var(--ink);white-space:nowrap;will-change:transform}
+
+/* ---------- dark split ---------- */
+.split{position:relative;z-index:2;background:var(--panel);color:#fff;min-height:100vh;display:grid;grid-template-columns:58.3% 41.7%}
+.split .l{position:relative;padding-left:var(--gut)}
+.split .l::before{content:"";position:absolute;left:var(--gut);top:0;bottom:0;width:1px;background:var(--panel-line)}
+#h2{font-weight:400;font-size:clamp(32px,3.15vw,48px);line-height:1.08;letter-spacing:-.03em;padding:21vh 0 0 6.2vw}
+#row{margin-top:6.4vh;border-top:1px solid var(--panel-line);display:grid;grid-template-columns:1fr 1.05fr;gap:24px;padding:3vh 6vw 0 6.2vw;opacity:0;transform:translateY(14px);transition:opacity .9s var(--ease),transform .9s var(--ease)}
+#row.in{opacity:1;transform:none}
+#row h3{font-weight:400;font-size:clamp(17px,1.4vw,21px)}
+#row p{font-size:clamp(13px,1.1vw,16px);line-height:1.38;color:rgba(255,255,255,.5);max-width:20em}
+#row p b{color:#fff;font-weight:500}
+#row .acts{grid-column:1/-1;display:flex;gap:12px;margin-top:4vh;padding-bottom:8vh;flex-wrap:wrap}
+#row .acts .btn{background:#fff;color:var(--ink)}
+#row .ghost{height:42px;display:inline-flex;align-items:center;padding:0 18px;border-radius:999px;border:1px solid var(--panel-line);font-size:13.5px;font-weight:500;transition:border-color .2s}
+#row .ghost:hover{border-color:rgba(255,255,255,.4)}
+
+/* right column: a live feed of receipts instead of a photo */
+.split .r{position:relative;overflow:hidden;background:radial-gradient(80% 60% at 50% 35%,#16335f 0%,#0b1a33 70%)}
+.feed{position:absolute;inset:0;transform-origin:50% 60%;will-change:transform}
+.feed::before,.feed::after{content:"";position:absolute;left:0;right:0;height:22%;z-index:2;pointer-events:none}
+.feed::before{top:0;background:linear-gradient(#0b1a33,rgba(11,26,51,0))}
+.feed::after{bottom:0;background:linear-gradient(rgba(11,26,51,0),#0b1a33)}
+.track{position:absolute;left:12%;right:12%;top:0;display:grid;gap:14px;animation:up 46s linear infinite}
+@keyframes up{to{transform:translateY(-50%)}}
+.rc{border:1px solid var(--panel-line);background:rgba(255,255,255,.035);border-radius:14px;padding:16px 18px;font-size:13px}
+.rc .top{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px}
+.rc .kind{font-weight:600;letter-spacing:-.01em}
+.rc .tier{font-size:11px;font-weight:600;padding:3px 9px;border-radius:999px}
+.tier.routine{background:rgba(47,224,208,.14);color:#7ff0e4}
+.tier.high{background:rgba(255,196,99,.14);color:#ffd28a}
+.tier.critical{background:rgba(255,99,99,.16);color:#ff9a9a}
+.tier.recorded{background:rgba(255,255,255,.08);color:rgba(255,255,255,.7)}
+.tier.sealed{background:rgba(143,230,244,.14);color:#8fe6f4}
+.rc .ln{display:flex;justify-content:space-between;gap:14px;color:rgba(255,255,255,.55);padding:2px 0}
+.rc .ln span:last-child{color:rgba(255,255,255,.88);font-family:var(--mono);font-size:12px;text-align:right}
+.rc .hash{margin-top:8px;font-family:var(--mono);font-size:11px;color:rgba(143,230,244,.6);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+
+
+/* ---------- sections below the split ---------- */
+.below{position:relative;z-index:2;background:#fff;padding-bottom:clamp(60px,9vh,100px)}
+.sec{padding:clamp(90px,13vh,140px) var(--gut) 0}
+.sec:last-child{padding-bottom:clamp(90px,13vh,140px)}
+.eyebrow{display:inline-flex;align-items:center;gap:8px;font-size:13px;font-weight:500;color:var(--ink-2)}
+.eyebrow::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--dot);box-shadow:0 0 8px rgba(47,224,208,.7)}
+.sec h2{margin-top:14px;font-weight:400;font-size:clamp(30px,3.4vw,52px);line-height:1.05;letter-spacing:-.035em;max-width:16em}
+.sec .sub{margin-top:16px;max-width:36em;font-size:clamp(15px,1.15vw,17px);line-height:1.5;color:#4a5a76}
+.cardx{border:1px solid rgba(11,29,58,.09);border-radius:22px;background:#fff;box-shadow:0 18px 40px -32px rgba(11,29,58,.35)}
+
+/* how it works */
+.steps{margin-top:54px;display:grid;grid-template-columns:repeat(5,1fr);border-top:1px solid rgba(11,29,58,.1)}
+.steps li{list-style:none;padding:26px 22px 0 0;position:relative}
+.steps li+li{padding-left:22px;border-left:1px solid rgba(11,29,58,.07)}
+.steps .n{font-size:13px;color:var(--accent);font-weight:600}
+.steps h3{margin-top:28px;font-weight:500;font-size:20px;letter-spacing:-.02em}
+.steps p{margin-top:10px;font-size:14px;line-height:1.5;color:#4a5a76}
+
+/* tiers */
+.tiers{margin-top:54px;display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+.tc{padding:28px;display:flex;flex-direction:column;gap:14px}
+.tc .lvl{display:inline-flex;align-self:flex-start;align-items:center;gap:8px;height:30px;padding:0 12px;border-radius:999px;font-size:13px;font-weight:600}
+.tc.r .lvl{background:rgba(47,224,208,.14);color:#0f7c72}
+.tc.h .lvl{background:rgba(255,183,77,.18);color:#9a5a00}
+.tc.c .lvl{background:rgba(255,90,90,.14);color:#b42323}
+.tc h3{font-weight:500;font-size:22px;letter-spacing:-.02em}
+.tc ul{list-style:none;display:grid;gap:9px;font-size:14px;line-height:1.45;color:#4a5a76}
+.tc li{padding-left:18px;position:relative}
+.tc li::before{content:"";position:absolute;left:0;top:.55em;width:7px;height:7px;border-radius:50%;background:currentColor;opacity:.35}
+.policy{margin-top:16px;padding:22px 26px;display:grid;grid-template-columns:auto 1fr;gap:26px;align-items:center}
+.policy pre{font-family:var(--mono);font-size:12.5px;line-height:1.6;color:var(--ink-2);overflow:auto}
+.policy p{font-size:14px;color:#4a5a76;max-width:30em}
+
+/* seals */
+.seals{margin-top:54px;display:grid;grid-template-columns:1.35fr 1fr;gap:16px;align-items:start}
+.stbl{padding:8px 0}
+.stbl .hd,.stbl .rw{display:grid;grid-template-columns:1.2fr .7fr 1.6fr 1fr;gap:12px;padding:12px 24px;font-size:13.5px;align-items:center}
+.stbl .hd{color:#7a879d;font-size:12px;font-weight:500}
+.stbl .rw{border-top:1px solid rgba(11,29,58,.06)}
+.stbl .rw code{font-family:var(--mono);font-size:12px;color:var(--ink-2);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.stbl .on{color:#0f7c72;font-weight:500}.stbl .off{color:#7a879d}
+.stbl .on a{border-bottom:1px solid rgba(15,124,114,.35)}
+.stbl .meta{padding:12px 24px 6px;font-size:12.5px;color:#7a879d}
+.vf{padding:26px}
+.vf h3{font-weight:500;font-size:20px;letter-spacing:-.02em}
+.vf p{margin-top:8px;font-size:14px;color:#4a5a76}
+.vf form{margin-top:18px;display:flex;gap:8px}
+.vf input{flex:1;min-width:0;height:44px;border-radius:999px;border:1px solid rgba(11,29,58,.14);padding:0 16px;font-family:var(--mono);font-size:13px;color:var(--ink);outline:none}
+.vf input:focus{border-color:var(--accent)}
+.vf ul{list-style:none;margin-top:16px;display:grid;gap:8px;font-size:13.5px}
+.vf li{display:grid;grid-template-columns:20px 1fr;gap:8px;line-height:1.4}
+.vf li b{font-weight:500}.vf li span{color:#4a5a76}
+.ok{color:#0f7c72}.bad{color:#b42323}.skip{color:#7a879d}
+
+/* use it */
+.use{margin-top:54px;display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+.uc{padding:26px;display:flex;flex-direction:column;gap:12px}
+.uc h3{font-weight:500;font-size:19px;letter-spacing:-.02em}
+.uc p{font-size:14px;color:#4a5a76;line-height:1.5}
+.uc pre{margin-top:auto;background:#0e1f3d;color:#cfe9f2;border-radius:14px;padding:14px 16px;font-family:var(--mono);font-size:12px;line-height:1.6;overflow:auto;white-space:pre}
+
+/* token */
+.tok{margin-top:54px;padding:34px;display:grid;grid-template-columns:1fr auto;gap:30px;align-items:center;background:linear-gradient(120deg,#eaf7fd,#f2f3ff)}
+.tok h3{font-weight:400;font-size:clamp(26px,2.4vw,36px);letter-spacing:-.03em}
+.tok p{margin-top:10px;font-size:14.5px;color:#4a5a76;max-width:34em;line-height:1.5}
+.tok .ca{position:static;margin-top:18px}
+.tok .acts{display:flex;gap:10px;flex-wrap:wrap}
+
+/* faq */
+.faq{margin-top:44px;max-width:900px;border-top:1px solid rgba(11,29,58,.1)}
+.faq details{border-bottom:1px solid rgba(11,29,58,.1)}
+.faq summary{list-style:none;cursor:pointer;display:flex;justify-content:space-between;align-items:center;gap:20px;padding:22px 0;font-size:clamp(16px,1.3vw,19px);letter-spacing:-.015em}
+.faq summary::-webkit-details-marker{display:none}
+.faq summary::after{content:"";width:12px;height:12px;flex:none;border-right:1.6px solid var(--ink);border-bottom:1.6px solid var(--ink);transform:rotate(45deg) translateY(-3px);transition:transform .3s var(--ease)}
+.faq details[open] summary::after{transform:rotate(225deg) translateY(-3px)}
+.faq details p{padding:0 0 22px;max-width:44em;font-size:15px;line-height:1.55;color:#4a5a76}
+
+/* closing band */
+.close{margin:clamp(90px,13vh,140px) var(--gut) 0;border-radius:28px;background:var(--panel);color:#fff;padding:clamp(48px,8vh,90px) clamp(28px,5vw,72px);display:grid;grid-template-columns:1fr auto;gap:30px;align-items:end;position:relative;overflow:hidden}
+.close::before{content:"";position:absolute;inset:-40% -10% auto auto;width:60%;height:140%;background:radial-gradient(closest-side,rgba(143,213,241,.28),transparent);pointer-events:none}
+.close h2{font-weight:400;font-size:clamp(30px,3.4vw,52px);letter-spacing:-.035em;line-height:1.05;position:relative}
+.close p{margin-top:14px;color:rgba(255,255,255,.6);max-width:30em;position:relative}
+.close .btn{background:#fff;color:var(--ink);position:relative}
+.below+footer{margin-top:0}
+
+@media (max-width:1000px){
+  .steps{grid-template-columns:1fr 1fr}.steps li{padding:26px 16px 26px 0!important;border-left:0!important;border-bottom:1px solid rgba(11,29,58,.07)}
+  .tiers,.use{grid-template-columns:1fr}.seals{grid-template-columns:1fr}.policy{grid-template-columns:1fr}
+  .tok,.close{grid-template-columns:1fr}
+}
+@media (max-width:560px){
+  .steps{grid-template-columns:1fr}
+  .stbl .hd,.stbl .rw{grid-template-columns:1fr .6fr 1fr;padding:12px 18px}.stbl .hd span:nth-child(3),.stbl .rw code{display:none}
+  .vf form{flex-direction:column}.vf .btn{align-self:flex-start}
+}
+
+/* ---------- display type ---------- */
+#h1,#stmt,#h2,.sec h2,.close h2,.tok h3,.brand,.tc h3,.steps h3,.vf h3,.uc h3,#row h3{font-family:var(--display);font-variation-settings:"opsz" 96}
+#h1,#stmt,#h2,.sec h2,.close h2{letter-spacing:-.03em}
+#h1{font-weight:450}
+.steps .n,.tc .lvl,.eyebrow,.rc .kind,.rc .tier,.ca .k{font-family:var(--mono);letter-spacing:0}
+.rc{font-family:var(--mono)}
+
+/* ---------- footer ---------- */
+footer{position:relative;z-index:2;background:var(--panel);color:rgba(255,255,255,.55);border-top:1px solid var(--panel-line);padding:28px var(--gut);display:flex;justify-content:space-between;gap:16px;font-size:13px;flex-wrap:wrap}
+footer a:hover{color:#fff}
+
+/* ---------- responsive ---------- */
+@media (max-width:820px){
+  .links{display:none}
+  .nav{height:54px;top:12px}
+  #nav.on .navcta{margin-left:8px}
+  .login{display:none}
+  .xl{margin-right:0}
+  #h1{top:17vh;font-size:7.4vw;white-space:normal;right:var(--gut)}
+  .trust{top:44vh}
+  .ca{top:auto;bottom:calc(6vh + 74px)}
+  .logos{left:0;width:100%;top:50vh;bottom:calc(6vh + 128px)}
+  .logos>div span{display:none}
+  .logos>div span.box{display:inline-block;font-size:11px}
+  .logos>div{font-size:11px}
+  .hero .cta{bottom:6vh}
+  #stmt{white-space:normal;font-size:23px;max-width:15em;margin:0 auto}
+  #stmt br{display:none}
+  .split{grid-template-columns:1fr;grid-template-rows:auto 70vh}
+  #h2{padding:16vh 0 0 6vw}
+  #row{grid-template-columns:1fr;padding:3vh 6vw 6vh}
+  #row .acts{padding-bottom:0}
+}
+@media (prefers-reduced-motion:reduce){
+  .track{animation:none}
+}
+</style>
+</head>
+<body>
+<div class="atmo"><canvas id="bg" width="96" height="60"></canvas></div>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="chev" viewBox="0 0 12 12"><path d="M4.5 2.5 8 6l-3.5 3.5" fill="none" stroke="#0b1d3a" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+</svg>
+
+<header class="nav" id="nav">
+  <a class="brand" href="#hero" aria-label="Kvitto home">
+    <svg viewBox="-37 0 368 367" aria-hidden="true"><path fill="#0b1d3a" d="M0 79 55 47V320L0 283Z"/><path fill="#0b1d3a" d="M90 59 162 21V346L90 303Z"/><path fill="#5b7cf0" d="M196 44 294 0V367L196 317Z"/></svg>
+    Kvitto
+  </a>
+  <nav class="links" aria-label="Main"><a href="#how">How it works</a><a href="#tiers">Risk tiers</a><a href="#seals">Public seals</a><a href="#use">Docs</a><a href="https://github.com/kvitton/kvitto" target="_blank" rel="noopener">GitHub</a></nav>
+  <div class="nr">
+    <a class="xl" href="#" target="_blank" rel="noopener" aria-label="Kvitto on X"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18.9 2H22l-6.8 7.8L23 22h-6.2l-4.8-6.3L6.4 22H3.3l7.3-8.3L1 2h6.3l4.4 5.8L18.9 2Zm-1.1 18h1.7L6.3 3.9H4.5L17.8 20Z"/></svg></a>
+    <a class="login" href="/app/">Dashboard</a>
+    <div class="navcta"><a class="btn" href="https://github.com/kvitton/kvitto#quick-start" target="_blank" rel="noopener"><span class="lbl">Get started</span><span class="dot"><svg><use href="#chev"/></svg></span></a></div>
+  </div>
+</header>
+
+<main>
+  <section class="hero" id="hero">
+    <h1 id="h1">Meet <span class="hl">Kvitto</span>, the black box<br>for AI agents that act</h1>
+    <p class="trust fade-up" style="--d:1.15s">Every receipt sealed on Robinhood Chain</p>
+    <div class="ca fade-up" id="ca" style="--d:1.22s"><span class="k">CA</span><span class="v" id="ca-v">$KVIT launching soon on Pons</span></div>
+    <a class="btn lg cta fade-up" style="--d:1.3s" href="https://github.com/kvitton/kvitto#quick-start" target="_blank" rel="noopener">Get started<span class="dot"><svg><use href="#chev"/></svg></span></a>
+    <div class="logos" aria-label="Built on open standards">
+      <div class="fade-up" style="--d:1.25s"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M13.85 0a4.16 4.16 0 0 0-2.95 1.217L1.456 10.66a.835.835 0 0 0 0 1.18.835.835 0 0 0 1.18 0l9.442-9.442a2.49 2.49 0 0 1 3.541 0 2.49 2.49 0 0 1 0 3.541L8.59 12.97l-.1.1a.835.835 0 0 0 0 1.18.835.835 0 0 0 1.18 0l.1-.098 7.03-7.034a2.49 2.49 0 0 1 3.542 0l.049.05a2.49 2.49 0 0 1 0 3.54l-8.54 8.54a1.96 1.96 0 0 0 0 2.755l1.753 1.753a.835.835 0 0 0 1.18 0 .835.835 0 0 0 0-1.18l-1.753-1.753a.266.266 0 0 1 0-.394l8.54-8.54a4.185 4.185 0 0 0 0-5.9l-.05-.05a4.16 4.16 0 0 0-2.95-1.218c-.2 0-.401.02-.6.048a4.17 4.17 0 0 0-1.17-3.552A4.16 4.16 0 0 0 13.85 0m0 3.333a.84.84 0 0 0-.59.245L6.275 10.56a4.186 4.186 0 0 0 0 5.902 4.186 4.186 0 0 0 5.902 0L19.16 9.48a.835.835 0 0 0 0-1.18.835.835 0 0 0-1.18 0l-6.985 6.984a2.49 2.49 0 0 1-3.54 0 2.49 2.49 0 0 1 0-3.54l6.983-6.985a.835.835 0 0 0 0-1.18.84.84 0 0 0-.59-.245"/></svg><span>MCP</span></div>
+      <div class="fade-up" style="--d:1.32s"><svg class="wide" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M7.849 7.513a1.085 1.085 0 1 0 1.085 1.086v-.001c0-.599-.486-1.085-1.085-1.085zM4.942 10.553v1.418H6.89v4.793h.704V14.04h.509v2.724h.71v-6.211H4.941zM14.122 11.089H14.1c-.287-.416-.862-.702-1.639-.702-1.489 0-2.797 1.224-2.786 3.319 0 1.936 1.181 3.201 2.659 3.201.797 0 1.56-.361 1.935-1.04l.117.893h1.669V7.651h-1.934zm0 2.904c0 .158-.012.313-.034.465l.002-.017c-.11.532-.574.925-1.13.925h-.014.001c-.797 0-1.318-.659-1.318-1.723 0-.978.446-1.767 1.329-1.767.606 0 1.022.437 1.138.947.014.09.023.194.023.3l-.001.054v-.003zM4.802 8.89l.475-1.6a2.914 2.914 0 0 0-.384-.101l-.019-.003a3.654 3.654 0 0 0-.829-.092 3.73 3.73 0 0 0-1.084.159l.027-.007a2.022 2.022 0 0 0-.38.153l.011-.005a2.624 2.624 0 0 0-.663.475c-.5.49-.754 1.155-.754 1.975v.708H-.001v1.418h1.199v4.793h1.921V11.97h1.199v-1.416H3.119v-.75a1.019 1.019 0 0 1 .23-.713l-.001.002a.736.736 0 0 1 .063-.062l.001-.001s.414-.41 1.389-.14zM20.306 10.388c-2.01 0-3.327 1.286-3.327 3.307s1.393 3.212 3.213 3.212c1.664 0 3.276-1.04 3.276-3.327-.002-1.874-1.267-3.192-3.162-3.192zm-.063 5.126c-.832 0-1.276-.797-1.276-1.871 0-.915.361-1.861 1.276-1.861.871 0 1.234.936 1.234 1.851 0 1.137-.482 1.882-1.234 1.882zM22.493 9.761h.232v.589h.14v-.589h.231v-.117h-.603v.117zM23.799 9.644l-.182.505-.181-.505h-.203v.707h.13V9.78l.198.571h.113l.195-.571v.571h.13v-.707h-.201z"/></svg><span class="t2">PASSKEY</span></div>
+      <div class="fade-up" style="--d:1.39s"><svg viewBox="0 0 20 20" fill="currentColor"><rect x="3" y="10" width="3" height="8"/><rect x="8.5" y="5" width="3" height="13"/><rect x="14" y="8" width="3" height="10"/></svg><span>ED25519</span></div>
+      <div class="fade-up" style="--d:1.46s"><span class="box">SHA-256</span></div>
+      <div class="fade-up" style="--d:1.42s"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2"><circle cx="10" cy="4" r="2"/><circle cx="4" cy="15" r="2"/><circle cx="16" cy="15" r="2"/><path d="M9 5.7 5 13.3M11 5.7l4 7.6"/></svg><span>MERKLE</span></div>
+      <div class="fade-up" style="--d:1.49s"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2"><path d="M7 3 4 10l3 7M13 3l3 7-3 7"/></svg><span>RFC 8785</span></div>
+      <div class="fade-up" style="--d:1.56s"><svg class="wide" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M15.2872 3.641a8.407 8.407 0 00-8.05 7.593h.55a7.805 7.805 0 012.24-4.713 5.825 5.825 0 00.923.695c-.608 1.177-.98 2.556-1.082 4.018h.135c.105-1.467.485-2.819 1.065-3.947.745.434 1.623.754 2.577.94a27.83 27.83 0 00-.25 3.763h-.847v.135h.847c.003 1.334.09 2.617.25 3.764-.954.185-1.832.506-2.577.94a9.997 9.997 0 01-.978-3.137h-.137c.164 1.16.502 2.25.997 3.208a5.825 5.825 0 00-.924.695 7.805 7.805 0 01-2.255-4.875h-.55a8.407 8.407 0 0016.779-.675 8.398 8.398 0 00-.689-3.333 8.407 8.407 0 00-8.025-5.072zm.315.546c.155 0 .31.005.464.014.365.34.708 1.07.983 2.114a16.518 16.518 0 01.357 1.79 10.173 10.173 0 01-1.804.16 10.173 10.173 0 01-1.805-.16 16.519 16.519 0 01.357-1.79c.275-1.045.618-1.775.983-2.114a7.97 7.97 0 01.465-.014zm-.665.028c-.345.392-.658 1.093-.913 2.065a16.639 16.639 0 00-.36 1.8c-.939-.183-1.802-.498-2.533-.926.686-1.283 1.635-2.264 2.73-2.775a7.874 7.874 0 011.076-.164zm1.33 0a7.856 7.856 0 011.084.168c1.092.513 2.037 1.492 2.721 2.771-.73.428-1.594.743-2.533.927a16.64 16.64 0 00-.36-1.8c-.255-.972-.568-1.673-.912-2.066zm-2.972.314c-.655.407-1.257.989-1.776 1.73a8.166 8.166 0 00-.506.825 5.69 5.69 0 01-.89-.67 7.814 7.814 0 013.172-1.885zm4.624.006a7.862 7.862 0 013.164 1.877 5.692 5.692 0 01-.893.672 8.166 8.166 0 00-.506-.825c-.516-.738-1.115-1.318-1.765-1.724zm3.26 1.985a7.858 7.858 0 011.638 2.419 7.802 7.802 0 01.642 3.051h-2.095c-.01-1.74-.398-3.396-1.11-4.774a5.823 5.823 0 00.925-.696zm-1.044.767c.68 1.32 1.084 2.945 1.094 4.703h-3.42a27.863 27.863 0 00-.25-3.763c.953-.186 1.832-.506 2.576-.94zm-6.357.965a10.299 10.299 0 001.824.16 10.299 10.299 0 001.823-.16c.16 1.138.246 2.413.25 3.738h-1.179a1.03 1.03 0 01-.093.135h1.27a27.71 27.71 0 01-.248 3.739 10.397 10.397 0 00-3.647 0 27.733 27.733 0 01-.248-3.739h1.294a.99.99 0 01-.09-.135h-1.204c.003-1.325.088-2.6.248-3.738zm-11.22 1.129a2.585 2.585 0 00-2.547 2.35c-.142 1.541 1.064 2.842 2.566 2.842 1.26 0 2.312-.917 2.533-2.124h4.44v.972h.946v-.972h.837v1.431h.945v-2.376h-7.168a2.586 2.586 0 00-2.552-2.123zm-.058.965a1.639 1.639 0 011.707 1.637 1.64 1.64 0 01-1.639 1.638 1.639 1.639 0 01-.068-3.275zm13.09.388a.75.75 0 00-.345 1.404l-.383 1.958h1.5l-.383-1.958a.75.75 0 00.384-.654.75.75 0 00-.773-.75zm2.218 1.391h3.421c-.01 1.758-.415 3.384-1.094 4.704-.744-.434-1.623-.755-2.577-.94a27.81 27.81 0 00.25-3.764zm3.556 0h2.095a7.805 7.805 0 01-2.28 5.47 5.825 5.825 0 00-.925-.696c.712-1.378 1.1-3.033 1.11-4.774zm-5.52 3.703a10.284 10.284 0 011.562.156 16.518 16.518 0 01-.357 1.791c-.275 1.045-.618 1.774-.982 2.114a7.972 7.972 0 01-.93 0c-.365-.34-.708-1.07-.983-2.114a16.519 16.519 0 01-.357-1.79 10.284 10.284 0 012.048-.157zm1.695.181c.94.184 1.803.5 2.533.926-.686 1.284-1.635 2.265-2.73 2.776a7.874 7.874 0 01-1.075.164c.344-.393.657-1.094.913-2.065a16.64 16.64 0 00.36-1.8zm-3.874 0a16.648 16.648 0 00.36 1.8c.254.973.567 1.674.912 2.066a7.873 7.873 0 01-1.075-.164c-1.096-.511-2.045-1.492-2.73-2.775.73-.428 1.593-.743 2.533-.927zm-2.652.997a8.16 8.16 0 00.506.825c.52.741 1.121 1.323 1.776 1.73a7.814 7.814 0 01-3.174-1.884 5.694 5.694 0 01.892-.67zm9.178 0a5.694 5.694 0 01.891.67 7.814 7.814 0 01-3.173 1.885c.654-.407 1.256-.989 1.775-1.73a8.16 8.16 0 00.507-.825z"/></svg><span style="text-transform:lowercase;font-weight:500;font-size:15px;letter-spacing:0">webauthn</span></div>
+      <div class="fade-up" style="--d:1.63s"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M2.84 24h.53c.096 0 .192-.048.224-.128C7.591 13.696 11.94 8.656 14.67 5.638c.112-.128.064-.225-.096-.225h-4.88a.55.55 0 0 0-.45.225L5.746 9.972c-.514.642-.642 1.236-.642 2.086v4.43c-1.14 3.194-1.862 5.361-2.392 7.32-.032.125.016.192.129.192M20.447.646c-.754-.802-4.157-.834-5.73-.224a3 3 0 0 0-.786.465 41 41 0 0 0-3.323 3.178c-.112.113-.064.225.097.225h5.409c.497 0 .786.289.786.786v6.1c0 .16.128.208.225.064l3.258-4.254c.53-.69.69-.898.835-1.861.192-1.413.08-3.58-.77-4.479m-6.982 16.18 2.231-3.676a.7.7 0 0 0 .064-.29V6.73c0-.16-.112-.225-.224-.097-3.355 3.74-5.971 7.672-8.395 12.407-.06.12.016.225.16.177l5.009-1.54c.565-.174.882-.402 1.155-.852"/></svg><span class="t2" style="letter-spacing:.24em">ROBINHOOD</span></div>
+    </div>
+  </section>
+
+  <section class="statement" id="statement">
+    <div class="pin"><p id="stmt">Kvitto is a black box for your agent<br> that records every model call and every tool call,<br> holds risky payments for your passkey, and seals<br> the log on Robinhood Chain every hour</p></div>
+  </section>
+
+  <section class="split" id="split">
+    <div class="l">
+      <h2 id="h2">A receipt for everything<br>your agent does</h2>
+      <div id="row">
+        <h3>Agent builders</h3>
+        <p><b>See it. Approve it. Prove it.</b> Kvitto chains every call to the last, waits for your passkey on risky ones and seals the log every hour, so nobody can rewrite it. Not even us.</p>
+        <div class="acts">
+          <a class="btn" href="https://github.com/kvitton/kvitto#quick-start" target="_blank" rel="noopener">Get started<span class="dot"><svg><use href="#chev"/></svg></span></a>
+          <a class="ghost" href="/seals/">Verify a receipt</a>
+        </div>
+      </div>
+    </div>
+    <div class="r" aria-label="A live feed of agent receipts"><div class="feed" id="feed"><div class="track" id="track"></div></div></div>
+  </section>
+
+  <div class="below">
+  <section class="sec" id="how">
+    <span class="eyebrow">How it works</span>
+    <h2>Five steps from a model call to a proof anyone can check</h2>
+    <ol class="steps">
+      <li><span class="n">01</span><h3>Record</h3><p>Every model call and tool call becomes a receipt, chained to the one before and bound to the exact prompt, memory and model.</p></li>
+      <li><span class="n">02</span><h3>Check the policy</h3><p>A short YAML file decides the tier: amount limit, new payee, changed account, unknown sender, a call no model proposed.</p></li>
+      <li><span class="n">03</span><h3>Approve</h3><p>High and critical actions wait for your passkey. The challenge carries the action's hash, so what you see is what you sign.</p></li>
+      <li><span class="n">04</span><h3>Seal</h3><p>Every hour the receipts become one Merkle root, signed with ed25519 and anchored on Robinhood Chain. A sealed hour never changes.</p></li>
+      <li><span class="n">05</span><h3>Replay</h3><p>Rerun a decision with the same memory, then without the suspect one, and see whether the payment changes.</p></li>
+    </ol>
+  </section>
+
+  <section class="sec" id="tiers">
+    <span class="eyebrow">Risk tiers</span>
+    <h2>What runs on its own, and what waits for you</h2>
+    <p class="sub">The policy is read again on every tool call. Every tier leaves a receipt, including the ones that run alone.</p>
+    <div class="tiers">
+      <article class="cardx tc r"><span class="lvl">Routine</span><h3>Runs on its own</h3>
+        <ul><li>Under your amount limit</li><li>To a payee you have paid before, on the same account</li><li>Proposed by a recorded model call</li></ul></article>
+      <article class="cardx tc h"><span class="lvl">High</span><h3>Waits for your passkey</h3>
+        <ul><li>Rp1.000.000 or more</li><li>A payee never paid before</li><li>Any rule you add for your own tools</li></ul></article>
+      <article class="cardx tc c"><span class="lvl">Critical</span><h3>Passkey, with the source shown</h3>
+        <ul><li>The account differs from the vendor record</li><li>No recorded model call proposed these exact arguments</li><li>An on-chain payment to a new address or a large amount</li><li>An unknown sender domain moves any action up one tier</li></ul></article>
+    </div>
+    <div class="cardx policy">
+<pre>high_amount: 1000000
+new_payee: high
+account_changed: critical
+unknown_sender_domain: raise
+unlinked_call: critical</pre>
+      <p>That is the whole default policy. Add your own tools under <code>tools:</code> with their own rules, and an approved call can be sent to your service, signed.</p>
+    </div>
+  </section>
+
+  <section class="sec" id="seals">
+    <span class="eyebrow">Public seals</span>
+    <h2>Check any receipt yourself</h2>
+    <p class="sub">The list of hourly seals and their transactions is public. The checker shows each check and never the content of the receipt.</p>
+    <div class="seals">
+      <div class="cardx stbl">
+        <div class="hd"><span>Hour (UTC)</span><span>Receipts</span><span>Merkle root</span><span>On chain</span></div>
+        <div id="seal-rows"></div>
+        <div class="meta" id="seal-meta">Loading seals…</div>
+      </div>
+      <div class="cardx vf">
+        <h3>Verify a receipt</h3>
+        <p>Paste a receipt id, like <code>act_mxrcz2bob3f777d535</code>.</p>
+        <form id="vf"><label class="sr" for="vf-id" style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)">Receipt id</label>
+          <input id="vf-id" placeholder="act_…" autocomplete="off" spellcheck="false" required pattern="act_\w+">
+          <button class="btn" type="submit">Verify<span class="dot"><svg><use href="#chev"/></svg></span></button></form>
+        <ul id="vf-out" aria-live="polite"></ul>
+      </div>
+    </div>
+  </section>
+
+  <section class="sec" id="use">
+    <span class="eyebrow">Use it with your agent</span>
+    <h2>Two lines and your agent leaves receipts</h2>
+    <div class="use">
+      <article class="cardx uc"><h3>Model calls</h3><p>Point your agent's Anthropic base URL at Kvitto and name the session.</p>
+<pre>ANTHROPIC_BASE_URL=https://your.kvitto
+x-kvitto-session: invoices-01</pre></article>
+      <article class="cardx uc"><h3>Tools</h3><p>Add the MCP server to Claude Code. The agent never holds a payment key.</p>
+<pre>claude mcp add kvitto \
+  -e KVITTO_SESSION=invoices-01 \
+  -- node src/mcp-server.ts</pre></article>
+      <article class="cardx uc"><h3>Run it yourself</h3><p>Node 23.6 or newer. The demo runs a routine invoice and a fake one.</p>
+<pre>npm install
+npm start
+npm run demo</pre></article>
+    </div>
+  </section>
+
+  <section class="sec" id="token">
+    <span class="eyebrow">Token</span>
+    <div class="cardx tok">
+      <div><h3>$KVIT</h3>
+        <p>The community token for Kvitto, launched on Pons on Robinhood Chain. The recorder itself is free and MIT licensed: you don't need the token to run it.</p>
+        <div class="ca" id="ca2"><span class="k">CA</span><span class="v">$KVIT launching soon on Pons</span></div></div>
+      
+    </div>
+  </section>
+
+  <section class="sec" id="faq">
+    <span class="eyebrow">Questions</span>
+    <h2>What a receipt proves, and what it doesn't</h2>
+    <div class="faq">
+      <details><summary>What does a receipt prove?</summary><p>What the agent saw, what it did and who approved it. It does not prove the decision was right. That is on purpose: the record is exact, the judgement stays yours.</p></details>
+      <details><summary>Does Kvitto hold my money or my keys?</summary><p>No. The agent only proposes a payment. You approve it with your passkey and pay from your own wallet; the server reads the transaction from the chain and records it only if the address, amount and data match what you approved.</p></details>
+      <details><summary>Can anyone read my receipts on chain?</summary><p>No. Only one Merkle root per hour goes on chain. Amounts and account numbers are committed with a salt and stored encrypted, so the public hashes reveal nothing.</p></details>
+      <details><summary>Can data be deleted if it has to be?</summary><p>Yes. Deleting removes the encryption key of that content, never the hashes, so the chain still verifies while the content is gone for good.</p></details>
+      <details><summary>Which agents work with it?</summary><p>Anything that speaks the Anthropic Messages API for model calls and MCP for tools, including Claude Code. OpenAI-style APIs are not supported yet.</p></details>
+      <details><summary>Is the bank real?</summary><p>Not in this version. Invoice payments in the demo go to a mock bank. On-chain payments are real and are sent from your own wallet.</p></details>
+    </div>
+  </section>
+
+  <div class="close">
+    <div><h2>Put a recorder on your agent</h2><p>Every call after that leaves a receipt anyone can verify, sealed every hour on Robinhood Chain.</p></div>
+    <a class="btn lg" href="https://github.com/kvitton/kvitto#quick-start" target="_blank" rel="noopener">Get started<span class="dot"><svg><use href="#chev"/></svg></span></a>
+  </div>
+  </div>
+</main>
+
+<footer>
+  <span>© 2026 Kvitto. MIT licensed. Payments in the demo use a mock bank.</span>
+  <span><a href="/seals/">Public seals</a> · <a href="https://github.com/kvitton/kvitto" target="_blank" rel="noopener">GitHub</a> · <a href="#">X</a></span>
+</footer>
+
+<script>
+const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
+const sm = (x) => { x = clamp(x); return x * x * (3 - 2 * x); };
+const hex2 = (h) => [parseInt(h.slice(1, 3), 16), parseInt(h.slice(3, 5), 16), parseInt(h.slice(5, 7), 16)];
+const mix = (a, b, t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t];
+
+/* ---------- CA from the engine's site config (set at /admin) ---------- */
+fetch("/api/public/site").then((r) => r.ok ? r.json() : null).then((s) => {
+  if (!s?.ca) return;
+  const box = document.getElementById("ca");
+  box.innerHTML = '<span class="k">CA</span><span class="v"></span><button class="cp" type="button">Copy</button><a class="buy" target="_blank" rel="noopener">Buy on Pons</a>';
+  box.querySelector(".v").textContent = s.ca; box.querySelector(".buy").href = "https://www.ponsfamily.com/launchpad/" + s.ca;
+  box.querySelector(".cp").onclick = (e) => navigator.clipboard.writeText(s.ca).then(() => { e.target.textContent = "Copied"; setTimeout(() => e.target.textContent = "Copy", 1400); });
+}).catch(() => {});
+
+
+/* ---------- token box mirrors the hero CA ---------- */
+fetch("/api/public/site").then((r) => r.ok ? r.json() : null).then((s) => {
+  if (!s?.ca) return;
+  const box = document.getElementById("ca2");
+  box.innerHTML = '<span class="k">CA</span><span class="v"></span><button class="cp" type="button">Copy</button><a class="buy" target="_blank" rel="noopener">Buy on Pons</a>';
+  box.querySelector(".v").textContent = s.ca; box.querySelector(".buy").href = "https://www.ponsfamily.com/launchpad/" + s.ca;
+  box.querySelector(".cp").onclick = (e) => navigator.clipboard.writeText(s.ca).then(() => { e.target.textContent = "Copied"; setTimeout(() => e.target.textContent = "Copy", 1400); });
+}).catch(() => {});
+
+/* ---------- public seals, from the engine ---------- */
+const esc = (x) => String(x).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
+fetch("/api/public/seals").then((r) => r.ok ? r.json() : Promise.reject()).then((d) => {
+  const ex = d.anchor?.explorer || "https://robinhoodchain.blockscout.com";
+  document.getElementById("seal-rows").innerHTML = (d.seals || []).slice(0, 6).map((x) => {
+    const when = new Date(x.period_start * 1000).toISOString().slice(0, 16).replace("T", " ");
+    const on = x.anchored && x.anchor_tx ? `<span class="on"><a href="${ex}/tx/${esc(x.anchor_tx)}" target="_blank" rel="noopener">Anchored</a></span>` : `<span class="off">Waiting</span>`;
+    return `<div class="rw"><span>${when}</span><span>${x.count}</span><code>${esc(x.root)}</code>${on}</div>`;
+  }).join("") || "";
+  document.getElementById("seal-meta").textContent = d.seals?.length
+    ? `${d.receipts} receipts, chain ${d.chain_ok ? "intact" : "broken"}. One seal per ${Math.round(d.period_sec / 60)} minutes.`
+    : "No hour has been sealed yet. The first seal appears after the first full hour with receipts.";
+}).catch(() => { document.getElementById("seal-meta").textContent = "Seals show here when this page is served by the Kvitto engine."; });
+
+/* ---------- verify a receipt id ---------- */
+document.getElementById("vf").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const id = document.getElementById("vf-id").value.trim(), out = document.getElementById("vf-out");
+  out.innerHTML = '<li><span class="skip">…</span><span>Checking</span></li>';
+  try {
+    const r = await fetch("/api/public/verify/" + encodeURIComponent(id)); const d = await r.json();
+    if (!r.ok) throw new Error(d.error || "Couldn't check this receipt.");
+    const mark = { pass: ["✓", "ok"], ok: ["✓", "ok"], fail: ["✕", "bad"] };
+    out.innerHTML = (d.checks || []).map((c) => { const [m, k] = mark[c.status] || ["–", "skip"]; return `<li><span class="${k}">${m}</span><span><b>${esc(c.name)}</b> ${esc(c.detail)}</span></li>`; }).join("")
+      + `<li><span class="${d.valid ? "ok" : "bad"}">${d.valid ? "✓" : "✕"}</span><span><b>${d.valid ? "Receipt is valid." : "Receipt failed a check."}</b></span></li>`;
+  } catch (err) { out.innerHTML = `<li><span class="bad">✕</span><span>${esc(err.message === "Failed to fetch" ? "The checker needs the Kvitto engine running." : err.message)}</span></li>`; }
+});
+
+/* ---------- letter split + paint ---------- */
+function split(el) {
+  const out = [];
+  const walk = (node, hl, parent) => {
+    for (const n of [...node.childNodes]) {
+      if (n.nodeType === 3) {
+        for (const part of n.textContent.split(/(\s+)/)) {
+          if (!part) continue;
+          if (/^\s+$/.test(part)) { parent.appendChild(document.createTextNode(part)); continue; }
+          const w = document.createElement("span"); w.style.cssText = "display:inline-block;white-space:nowrap";
+          for (const ch of part) { const c = document.createElement("span"); c.textContent = ch; w.appendChild(c); out.push({ el: c, hl }); }
+          parent.appendChild(w);
+        }
+      } else if (n.nodeName === "BR") parent.appendChild(document.createElement("br"));
+      else { const wrap = n.cloneNode(false); wrap.textContent = ""; parent.appendChild(wrap); walk(n, hl || n.classList?.contains("hl"), wrap); }
+    }
+  };
+  const tmp = document.createElement(el.tagName); walk(el, false, tmp);
+  el.replaceChildren(...tmp.childNodes); return out;
+}
+function paint(chars, p, spread, final, accent, ghost) {
+  const F = hex2(final), A = hex2(accent), G = hex2(ghost), H = hex2("#5b7cf0"), n = chars.length;
+  chars.forEach((c, i) => {
+    const t = clamp((p * (1 + spread) - i / n) / spread);
+    let o, col, b;
+    if (t <= 0) { o = 0; col = G; b = 8; }
+    else if (t < .35) { const k = t / .35; o = k; col = G; b = 8 - 6.5 * k; }
+    else if (t < .7) { const k = (t - .35) / .35; o = 1; col = mix(G, A, k); b = 1.5 * (1 - k); }
+    else { const k = (t - .7) / .3; o = 1; col = mix(A, c.hl ? H : F, k); b = 0; }
+    c.el.style.color = `rgba(${col[0] | 0},${col[1] | 0},${col[2] | 0},${o.toFixed(3)})`;
+    c.el.style.filter = b > .05 ? `blur(${b.toFixed(2)}px)` : "none";
+  });
+}
+const C1 = split(document.getElementById("h1")), C2 = split(document.getElementById("stmt")), C3 = split(document.getElementById("h2"));
+paint(C1, 0, .35, "#0b1d3a", "#3f7cff", "#ffffff"); paint(C2, 0, .16, "#0b1d3a", "#3f7cff", "#ffffff"); paint(C3, 0, .35, "#ffffff", "#8fe6f4", "#5c6f92");
+
+/* ---------- receipt feed (right column) ---------- */
+const R = [
+  ["llm_call", "recorded", [["model", "claude-opus-5-5"], ["memory", "m1, m2"], ["prompt", "hashed"]]],
+  ["tool_call", "routine", [["tool", "pay_invoice"], ["amount", "Rp450.000"], ["to", "usual account"]]],
+  ["execution", "recorded", [["tool", "pay_invoice"], ["result", "paid"], ["transfer", "trf_4a0a…"]]],
+  ["tool_call", "critical", [["tool", "pay_invoice"], ["amount", "Rp8.750.000"], ["why", "account changed"]]],
+  ["approval", "critical", [["by", "passkey"], ["challenge", "5 min, single use"], ["decision", "rejected"]]],
+  ["replay", "recorded", [["of", "act_…dde26"], ["dropped", "m3"], ["result", "account restored"]]],
+  ["tool_call", "critical", [["tool", "pay_onchain"], ["amount", "0.08 ETH"], ["to", "new payee"]]],
+  ["hourly seal", "sealed", [["period", "1 h"], ["receipts", "24"], ["anchor", "Robinhood Chain"]]],
+];
+const rh = () => Array.from(crypto.getRandomValues(new Uint8Array(16)), (b) => b.toString(16).padStart(2, "0")).join("");
+const cards = R.map(([k, t, ls]) => `<div class="rc"><div class="top"><span class="kind">${k}</span><span class="tier ${t}">${t}</span></div>${ls.map(([a, b]) => `<div class="ln"><span>${a}</span><span>${b}</span></div>`).join("")}<div class="hash">entry_hash ${rh()}</div></div>`).join("");
+document.getElementById("track").innerHTML = cards + cards;
+
+/* ---------- bowl glow ---------- */
+const cv = document.getElementById("bg"), cx = cv.getContext("2d"), GW = 96, GH = 60, img = cx.createImageData(GW, GH);
+const CORE = hex2("#8fd5f1"), RIM = hex2("#d2daff"), OUT = [255, 255, 255];
+const KEYS = { q: [0, .03, .08, .18, .40, .66, .87, 1.15, 1.43, 1.8],
+  tip: [.30, .45, .65, .80, .95, 1.05, 1.05, 1.10, 1.30, 2.40], half: [.34, .38, .38, .38, .38, .46, .66, .90, 1.60, 3.00], soft: [.22, .26, .22, .22, .19, .16, .13, .10, .10, .10] };
+const at = (arr, q) => { const Q = KEYS.q; if (q <= Q[0]) return arr[0]; for (let i = 1; i < Q.length; i++) if (q <= Q[i]) return arr[i - 1] + (arr[i] - arr[i - 1]) * (q - Q[i - 1]) / (Q[i] - Q[i - 1]); return arr[arr.length - 1]; };
+const tgt = { tip: .3, half: .34, soft: .22 }, cur = { tip: -.3, half: .3, soft: .1 };
+let introStart = 0, introDone = false;
+function draw(t) {
+  const asp = innerWidth / innerHeight, tip = cur.tip + Math.sin(t * .00033 + 1.3) * .02, half = cur.half + Math.sin(t * .0005) * .015, soft = Math.max(.02, cur.soft), RND = .25;
+  const d = img.data;
+  if (tip <= -.29) { d.fill(255); cx.putImageData(img, 0, 0); return; }
+  const N = 48, px_ = new Float32Array(N), py_ = new Float32Array(N);
+  for (let k = 0; k < N; k++) { const yy = -.3 + (tip + .3) * k / (N - 1); px_[k] = half * asp * Math.pow(Math.max(0, 1 - yy / tip), .72); py_[k] = yy; }
+  for (let j = 0; j < GH; j++) {
+    const py = (j + .5) / GH;
+    for (let i = 0; i < GW; i++) {
+      const px = Math.abs((i + .5) / GW - .5) * asp;
+      let best = 1e9;
+      for (let k = 0; k < N - 1; k++) {
+        const ax = px_[k], ay = py_[k], bx = px_[k + 1], by = py_[k + 1], vx = bx - ax, vy = by - ay;
+        const u = clamp(((px - ax) * vx + (py - ay) * vy) / (vx * vx + vy * vy || 1));
+        const dx = px - ax - vx * u, dy = py - ay - vy * u, dd = dx * dx + dy * dy; if (dd < best) best = dd;
+      }
+      let sd = Math.sqrt(best);
+      if (py < tip && px < half * asp * Math.pow(Math.max(0, 1 - py / tip), .72)) sd = -sd;
+      sd -= RND;
+      const g = 1 - sm((sd + soft) / (2 * soft));
+      const col = g < .38 ? mix(OUT, RIM, sm(g / .38)) : mix(RIM, CORE, sm((g - .38) / .62));
+      const o = (j * GW + i) * 4; d[o] = col[0]; d[o + 1] = col[1]; d[o + 2] = col[2]; d[o + 3] = 255;
+    }
+  }
+  cx.putImageData(img, 0, 0);
+}
+
+/* ---------- scroll ---------- */
+const nav = document.getElementById("nav"), stmt = document.getElementById("stmt"), splitEl = document.getElementById("split"), row = document.getElementById("row"), feed = document.getElementById("feed");
+function onScroll() {
+  const q = scrollY / innerHeight;
+  tgt.tip = at(KEYS.tip, q); tgt.half = at(KEYS.half, q); tgt.soft = at(KEYS.soft, q);
+  const s = clamp((q - .69) / .74); stmt.style.transform = `translateY(${(.205 * (1 - s) * (1 - s) * innerHeight).toFixed(1)}px)`;
+  const p = clamp((q - .56) / 2.03); paint(C2, p, .16, "#0b1d3a", "#3f7cff", "#ffffff");
+  nav.classList.toggle("on", p > .4);
+  const top = splitEl.getBoundingClientRect().top, p2 = clamp((.8 - top / innerHeight) / .65);
+  paint(C3, p2, .35, "#ffffff", "#8fe6f4", "#5c6f92"); row.classList.toggle("in", p2 > .92);
+  feed.style.transform = `scale(${(1.08 - .08 * clamp(1 - top / innerHeight)).toFixed(4)})`;
+}
+addEventListener("scroll", onScroll, { passive: true }); addEventListener("resize", onScroll);
+
+/* ---------- loops ---------- */
+let t0 = 0;
+function loop(t) {
+  if (!t0) t0 = t;
+  const e = t - t0;
+  if (!introDone) {
+    const k = sm((e - 250) / 1050);
+    cur.tip = -.3 + (tgt.tip + .3) * k; cur.half = .3 + (tgt.half - .3) * k; cur.soft = .1 + (tgt.soft - .1) * k;
+    if (e > 1300) introDone = true;
+  } else { for (const key of ["tip", "half", "soft"]) cur[key] += (tgt[key] - cur[key]) * .12; }
+  if (e < 1600) paint(C1, clamp(e / 1250), .35, "#0b1d3a", "#3f7cff", "#ffffff");
+  draw(t); requestAnimationFrame(loop);
+}
+requestAnimationFrame(() => { document.body.classList.add("ready"); onScroll(); requestAnimationFrame(loop); });
+</script>
+</body>
+</html>
